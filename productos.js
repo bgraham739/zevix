@@ -19,7 +19,23 @@ window.ZEVIX_CONFIG = {
   instagram: "zevixpw", // sin @
   email: "grahamsportingapparel@gmail.com",
   moneda: "US$",
+  // Dirección del servidor de pago con tarjeta (Stripe). Vacío = misma web ("api/checkout").
+  pagoEndpoint: "",
 };
+
+/*
+  ENVÍOS (TARIFAS PROVISIONALES — confirmar con el courier antes de vender).
+  costo en US$; gratisDesde = subtotal a partir del cual el envío es gratis (null = nunca).
+  El servidor de pago usa esta misma tabla, así que el cliente no puede cambiar el precio.
+*/
+window.ZEVIX_ENVIOS = [
+  { id: "DO", nombre: "República Dominicana", costo: 5, gratisDesde: 60, dias: "2–4 días hábiles", paises: { DO: "República Dominicana" } },
+  { id: "US", nombre: "Estados Unidos y Puerto Rico", costo: 8, gratisDesde: 90, dias: "4–7 días hábiles", paises: { US: "Estados Unidos", PR: "Puerto Rico" } },
+  { id: "LATAM", nombre: "Latinoamérica", costo: 18, gratisDesde: null, dias: "7–12 días hábiles",
+    paises: { MX: "México", CO: "Colombia", PA: "Panamá", CR: "Costa Rica", GT: "Guatemala", SV: "El Salvador", HN: "Honduras",
+              CL: "Chile", PE: "Perú", EC: "Ecuador", AR: "Argentina", UY: "Uruguay" } },
+  { id: "INT", nombre: "Canadá y España", costo: 25, gratisDesde: null, dias: "8–15 días hábiles", paises: { CA: "Canadá", ES: "España" } },
+];
 
 window.ZEVIX_COLORES = {
   BLACK: { nombre: "Negro", hex: "#161616" },

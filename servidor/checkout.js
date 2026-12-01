@@ -1,0 +1,99 @@
+// ZEVIX — creación de la sesión de pago en Stripe Checkout.
+// Lee precios y envíos de productos.js (la misma fuente que la web) para que
+// nadie pueda cambiar un precio desde el navegador.
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+
+function cargarCatalogo() {
+  const ctx = { window: {} };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "productos.js"), "utf8"), ctx);
+  return ctx.window;
+}
+
+const centavos = (n) => Math.round(n * 100);
+
+// Dirección a la que Stripe devuelve al cliente: solo sitios de ZEVIX (evita redirecciones a otros sitios)
+const PERMITIDOS = [/^https:\/\/bgraham739\.github\.io\/zevix\/?$/, /^https:\/\/zevix[\w-]*\.vercel\.app\/?$/, /^http:\/\/localhost:\d+\/?$/];
+function retornoSeguro(pedido, porDefecto) {
+  const r = String((pedido && pedido.retorno) || "").split(/[?#]/)[0];
+  return (PERMITIDOS.some((x) => x.test(r)) ? r : porDefecto).replace(/\/+$/, "");
+}
+
+// Valida el pedido y devuelve los parámetros para Stripe (formato formulario)
+function armarSesion(body, origen) {
+  const W = cargarCatalogo();
+  const porId = Object.fromEntries(W.ZEVIX_PRODUCTOS.map((p) => [p.id, p]));
+  const items = Array.isArray(body && body.items) ? body.items : [];
+  const e = (body && body.envio) || {};
+  if (!items.length || items.length > 30) throw new Error("Tu selección está vacía.");
+
+  const lineas = items.map((i) => {
+    const p = porId[i.id];
+    const cant = parseInt(i.cantidad, 10);
+    if (!p || p.oculto) throw new Error("Una prenda ya no está disponible.");
+    if (!p.colores.includes(i.color)) throw new Error(`Color no disponible para ${p.nombre}.`);
+    if (!p.tallas.includes(i.talla)) throw new Error(`Talla no disponible para ${p.nombre}.`);
+    if (!(cant >= 1 && cant <= 20)) throw new Error("Cantidad no válida.");
+    return { p, cant, color: W.ZEVIX_COLORES[i.color].nombre, colorId: i.color, talla: i.talla };
+  });
+
+  const req = ["nombre", "email", "telefono", "pais", "linea1", "ciudad", "provincia"];
+  for (const k of req) if (!String(e[k] || "").trim()) throw new Error("Faltan datos de la dirección de envío.");
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e.email)) throw new Error("Revisa el correo electrónico.");
+  const zona = W.ZEVIX_ENVIOS.find((z) => z.paises[e.pais]);
+  if (!zona) throw new Error("Todavía no enviamos a ese país con pago en línea.");
+
+  const subtotal = lineas.reduce((s, l) => s + l.p.precio * l.cant, 0);
+  const envio = zona.gratisDesde != null && subtotal >= zona.gratisDesde ? 0 : zona.costo;
+  const publico = /^https:\/\//.test(origen); // Stripe solo acepta imágenes con https
+
+  const P = new URLSearchParams();
+  P.set("mode", "payment");
+  P.set("locale", "es");
+  P.set("success_url", `${origen}/?pago=ok&sesion={CHECKOUT_SESSION_ID}`);
+  P.set("cancel_url", `${origen}/?pago=cancelado`);
+  P.set("customer_email", String(e.email).trim());
+  lineas.forEach((l, n) => {
+    P.set(`line_items[${n}][quantity]`, l.cant);
+    P.set(`line_items[${n}][price_data][currency]`, "usd");
+    P.set(`line_items[${n}][price_data][unit_amount]`, centavos(l.p.precio));
+    P.set(`line_items[${n}][price_data][product_data][name]`, `${l.p.nombre} — ${l.color}, talla ${l.talla}`);
+    if (publico) {
+      const img = l.colorId === l.p.colorFoto ? l.p.foto : `img/colores/${l.p.id}_${l.colorId}.jpg`;
+      P.set(`line_items[${n}][price_data][product_data][images][0]`, `${origen}/${img}`);
+    }
+  });
+  P.set("shipping_options[0][shipping_rate_data][type]", "fixed_amount");
+  P.set("shipping_options[0][shipping_rate_data][display_name]", envio === 0 ? `Envío gratis — ${zona.nombre}` : `Envío — ${zona.nombre}`);
+  P.set("shipping_options[0][shipping_rate_data][fixed_amount][amount]", centavos(envio));
+  P.set("shipping_options[0][shipping_rate_data][fixed_amount][currency]", "usd");
+  // La dirección queda guardada en el pago (se ve en el panel de Stripe)
+  P.set("payment_intent_data[shipping][name]", e.nombre.trim());
+  P.set("payment_intent_data[shipping][phone]", e.telefono.trim());
+  P.set("payment_intent_data[shipping][address][line1]", e.linea1.trim());
+  if (e.linea2) P.set("payment_intent_data[shipping][address][line2]", e.linea2.trim());
+  P.set("payment_intent_data[shipping][address][city]", e.ciudad.trim());
+  P.set("payment_intent_data[shipping][address][state]", e.provincia.trim());
+  if (e.postal) P.set("payment_intent_data[shipping][address][postal_code]", e.postal.trim());
+  P.set("payment_intent_data[shipping][address][country]", e.pais);
+  P.set("payment_intent_data[description]", "Pedido tienda ZEVIX");
+  P.set("metadata[pedido]", lineas.map((l) => `${l.cant}x ${l.p.id} ${l.colorId} ${l.talla}`).join(", ").slice(0, 490));
+  P.set("metadata[telefono]", e.telefono.trim().slice(0, 40));
+  return P;
+}
+
+async function crearSesion(body, origenPorDefecto, claveSecreta) {
+  const params = armarSesion(body, retornoSeguro(body, origenPorDefecto));
+  const r = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${claveSecreta}`, "Content-Type": "application/x-www-form-urlencoded" },
+    body: params.toString(),
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error((j.error && j.error.message) || "Stripe rechazó la solicitud.");
+  return j.url;
+}
+
+module.exports = { armarSesion, crearSesion, retornoSeguro };

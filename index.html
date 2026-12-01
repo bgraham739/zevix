@@ -549,11 +549,51 @@
       <p class="cart-empty" id="cart-empty">Todavía no has agregado prendas. Elige color y talla en el catálogo y pulsa “Agregar a mi selección”.</p>
       <ul class="cart-items" id="cart-items"></ul>
       <div class="cart-footer" id="cart-footer" hidden>
-        <div class="cart-total"><span>Total</span><strong id="cart-total">US$ 0.00</strong></div>
-        <label class="cart-field">Tu nombre (opcional)<input id="cart-name" type="text" autocomplete="name" /></label>
-        <label class="cart-field">Ciudad / sector (opcional)<input id="cart-zone" type="text" autocomplete="address-level2" /></label>
-        <button type="button" class="button button-lime cart-send" id="cart-send">Enviar pedido por WhatsApp</button>
-        <p class="cart-note">Te confirmamos disponibilidad, envío y forma de pago por WhatsApp. Aún no se cobra nada en la página.</p>
+        <div class="cart-total"><span>Subtotal</span><strong id="cart-total">US$ 0.00</strong></div>
+
+        <fieldset class="pay-method">
+          <legend>¿Cómo quieres pagar?</legend>
+          <label class="pay-opt">
+            <input type="radio" name="pago" value="whatsapp" checked />
+            <span><b>Coordinar por WhatsApp</b><small>Te confirmamos disponibilidad, envío y forma de pago.</small></span>
+          </label>
+          <label class="pay-opt">
+            <input type="radio" name="pago" value="tarjeta" />
+            <span><b>Tarjeta de crédito o débito</b><small>Pago seguro con Stripe. Envío a domicilio.</small></span>
+          </label>
+        </fieldset>
+
+        <div class="pay-panel" id="pago-whatsapp">
+          <label class="cart-field">Tu nombre (opcional)<input id="cart-name" type="text" autocomplete="name" /></label>
+          <label class="cart-field">Ciudad / sector (opcional)<input id="cart-zone" type="text" autocomplete="address-level2" /></label>
+          <button type="button" class="button button-lime cart-send" id="cart-send">Enviar pedido por WhatsApp</button>
+          <p class="cart-note">Te respondemos por WhatsApp para cerrar el pedido. Aún no se cobra nada.</p>
+        </div>
+
+        <form class="pay-panel" id="pago-tarjeta" novalidate hidden>
+          <p class="pay-title">Dirección de envío</p>
+          <label class="cart-field">Nombre y apellido *<input name="nombre" type="text" autocomplete="name" required /></label>
+          <label class="cart-field">Correo electrónico *<input name="email" type="email" autocomplete="email" required /></label>
+          <label class="cart-field">Teléfono / WhatsApp *<input name="telefono" type="tel" autocomplete="tel" required /></label>
+          <label class="cart-field">País *<select name="pais" id="envio-pais" autocomplete="country" required></select></label>
+          <label class="cart-field">Dirección (calle, número, edificio) *<input name="linea1" type="text" autocomplete="address-line1" required /></label>
+          <label class="cart-field">Apartamento, sector o referencia<input name="linea2" type="text" autocomplete="address-line2" /></label>
+          <div class="cart-row">
+            <label class="cart-field">Ciudad *<input name="ciudad" type="text" autocomplete="address-level2" required /></label>
+            <label class="cart-field">Provincia / estado *<input name="provincia" type="text" autocomplete="address-level1" required /></label>
+          </div>
+          <label class="cart-field">Código postal<input name="postal" type="text" autocomplete="postal-code" /></label>
+
+          <div class="pay-sum">
+            <div><span>Subtotal</span><span id="sum-sub"></span></div>
+            <div><span id="sum-envio-label">Envío</span><span id="sum-envio"></span></div>
+            <div class="pay-sum-total"><span>Total</span><strong id="sum-total"></strong></div>
+            <small id="sum-dias"></small>
+          </div>
+          <p class="card-msg error" id="pago-error" aria-live="polite"></p>
+          <button type="submit" class="button button-lime cart-send" id="pago-btn">Pagar con tarjeta</button>
+          <p class="cart-note">Serás llevado a la página segura de Stripe para pagar. ZEVIX no ve ni guarda los datos de tu tarjeta.</p>
+        </form>
       </div>
     </aside>
   </div>

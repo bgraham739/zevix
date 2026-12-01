@@ -310,6 +310,7 @@
       })
       .join("");
     document.getElementById("cart-total").textContent = dinero(total());
+    pintarResumenPago();
   }
 
   function alHacerClicEnSeleccion(e) {
@@ -358,6 +359,115 @@
     const texto = encodeURIComponent(mensajeWhatsApp());
     const url = numero ? `https://wa.me/${numero}?text=${texto}` : `https://wa.me/?text=${texto}`;
     window.open(url, "_blank", "noopener");
+  }
+
+  // ---------- Pago con tarjeta (Stripe) ----------
+  const ENVIOS = window.ZEVIX_ENVIOS || [];
+  const zonaDe = (pais) => ENVIOS.find((z) => z.paises[pais]);
+  function costoEnvio(pais, subtotal) {
+    const z = zonaDe(pais);
+    if (!z) return null;
+    return z.gratisDesde != null && subtotal >= z.gratisDesde ? 0 : z.costo;
+  }
+
+  function llenarPaises() {
+    const sel = document.getElementById("envio-pais");
+    if (!sel || sel.options.length) return;
+    sel.innerHTML =
+      `<option value="">Elige tu país</option>` +
+      ENVIOS.map(
+        (z) => `<optgroup label="${escapar(z.nombre)}">${Object.entries(z.paises)
+          .map(([c, n]) => `<option value="${c}">${escapar(n)}</option>`)
+          .join("")}</optgroup>`
+      ).join("") +
+      `<option value="OTRO">Otro país (escríbenos por WhatsApp)</option>`;
+  }
+
+  function pintarResumenPago() {
+    const form = document.getElementById("pago-tarjeta");
+    if (!form) return;
+    const sub = total();
+    const pais = form.pais.value;
+    const envio = costoEnvio(pais, sub);
+    const z = zonaDe(pais);
+    document.getElementById("sum-sub").textContent = dinero(sub);
+    document.getElementById("sum-envio").textContent = envio == null ? "Elige el país" : envio === 0 ? "Gratis" : dinero(envio);
+    document.getElementById("sum-total").textContent = dinero(sub + (envio || 0));
+    let nota = z ? `Entrega estimada: ${z.dias}.` : "";
+    if (z && z.gratisDesde != null && sub < z.gratisDesde) nota += ` Envío gratis desde ${dinero(z.gratisDesde)}.`;
+    document.getElementById("sum-dias").textContent = nota;
+  }
+
+  function cambiarMetodo() {
+    const tarjeta = document.querySelector('input[name="pago"]:checked').value === "tarjeta";
+    document.getElementById("pago-whatsapp").hidden = tarjeta;
+    document.getElementById("pago-tarjeta").hidden = !tarjeta;
+    if (tarjeta) {
+      llenarPaises();
+      pintarResumenPago();
+    }
+  }
+
+  async function pagarConTarjeta(e) {
+    e.preventDefault();
+    const form = e.target;
+    const err = document.getElementById("pago-error");
+    const btn = document.getElementById("pago-btn");
+    err.textContent = "";
+    if (!seleccion.length) return;
+    if (form.pais.value === "OTRO") {
+      err.textContent = "Todavía no enviamos a ese país con pago en línea. Escríbenos por WhatsApp y lo coordinamos.";
+      return;
+    }
+    const faltan = [...form.querySelectorAll("[required]")].filter((c) => !c.value.trim());
+    if (faltan.length) {
+      faltan[0].focus();
+      err.textContent = "Completa los campos marcados con *.";
+      return;
+    }
+    if (!form.email.checkValidity()) {
+      form.email.focus();
+      err.textContent = "Revisa el correo electrónico.";
+      return;
+    }
+    const datos = Object.fromEntries(new FormData(form).entries());
+    btn.disabled = true;
+    btn.textContent = "Conectando con Stripe…";
+    try {
+      const r = await fetch(CONFIG.pagoEndpoint || "api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: seleccion, envio: datos, retorno: location.href.split(/[?#]/)[0] }),
+      });
+      const res = await r.json().catch(() => ({}));
+      if (r.ok && res.url) {
+        window.location.href = res.url; // página segura de Stripe
+        return;
+      }
+      err.textContent =
+        r.status === 404 || r.status === 405 || r.status === 501
+          ? "El pago con tarjeta todavía no está activo en esta versión de prueba. Puedes enviar tu pedido por WhatsApp."
+          : res.error || "No pudimos iniciar el pago. Intenta de nuevo o escríbenos por WhatsApp.";
+    } catch (x) {
+      err.textContent = "El pago con tarjeta todavía no está activo en esta versión de prueba. Puedes enviar tu pedido por WhatsApp.";
+    }
+    btn.disabled = false;
+    btn.textContent = "Pagar con tarjeta";
+  }
+
+  // Vuelta desde Stripe: ?pago=ok o ?pago=cancelado
+  function revisarRetornoDePago() {
+    const estado = new URLSearchParams(location.search).get("pago");
+    if (!estado) return;
+    if (estado === "ok") {
+      seleccion = [];
+      guardar();
+      pintarSeleccion();
+      avisar("¡Pago recibido! Te enviamos la confirmación por correo.");
+    } else if (estado === "cancelado") {
+      avisar("Pago cancelado. Tu selección sigue guardada.");
+    }
+    history.replaceState(null, "", location.pathname + location.hash);
   }
 
   // ---------- Panel lateral ----------
@@ -427,6 +537,11 @@
       if (e.target.closest("#cart-items")) alHacerClicEnSeleccion(e);
     });
     document.getElementById("cart-send").addEventListener("click", enviarWhatsApp);
+    document.querySelectorAll('input[name="pago"]').forEach((r) => r.addEventListener("change", cambiarMetodo));
+    const formPago = document.getElementById("pago-tarjeta");
+    formPago.addEventListener("submit", pagarConTarjeta);
+    formPago.pais.addEventListener("change", pintarResumenPago);
+    revisarRetornoDePago();
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !document.getElementById("cart").hidden) cerrar();
     });
