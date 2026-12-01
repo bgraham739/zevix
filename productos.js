@@ -1,0 +1,147 @@
+/*
+  ZEVIX — CONFIGURACIÓN Y CATÁLOGO
+  ---------------------------------
+  Este es el único archivo que hace falta tocar para cambiar
+  precios, productos, tallas, colores o el número de WhatsApp.
+
+  - PRECIOS (dic. 2026): precio de mercado − US$15. "mercado" = precio regular de una
+    prenda equivalente en Gymshark / Nike. Si eso queda por debajo de costo × 1.6
+    (costo de ZEVIX_Hoja_de_Costos.xlsx o estimado), se usa ese mínimo para no vender
+    a pérdida.
+  - Para ocultar una prenda de la tienda, agrégale  oculto: true
+*/
+
+window.ZEVIX_CONFIG = {
+  // Número de WhatsApp que recibe los pedidos, solo dígitos y con código de país.
+  // Ejemplo República Dominicana: "18095551234". Si queda vacío, WhatsApp
+  // se abre y el cliente elige a quién enviar el mensaje.
+  whatsapp: "18094073685", // provisional (809-407-3685, Rep. Dominicana)
+  instagram: "zevixpw", // sin @
+  email: "grahamsportingapparel@gmail.com",
+  moneda: "US$",
+};
+
+window.ZEVIX_COLORES = {
+  BLACK: { nombre: "Negro", hex: "#161616" },
+  STEEL_GRAY: { nombre: "Gris acero", hex: "#6c7075" },
+  NAVY: { nombre: "Azul marino", hex: "#1f2a44" },
+  OLIVE: { nombre: "Olivo", hex: "#5b6237" },
+  CLOUD: { nombre: "Blanco nube", hex: "#efece5" },
+  MOCHA: { nombre: "Mocha", hex: "#8a6a55" },
+  SAGE: { nombre: "Salvia", hex: "#9db398" },
+  MAUVE: { nombre: "Malva", hex: "#a5607f" },
+  LIME: { nombre: "Lima ZEVIX", hex: "#b4bd2c" },
+  CLOUD_BLUE: { nombre: "Azul nube", hex: "#a7bacb" },
+  LAVENDER: { nombre: "Lavanda", hex: "#b7a6d0" },
+};
+
+/*
+  PALETAS POR GÉNERO (ordenadas de más a menos vendido esperado)
+  Hombre: solo los 3 colores principales (decisión del dueño, dic. 2026).
+  Mujer: los tonos que ya usa la marca en Instagram (malva, lima) + tendencia 2026.
+  Regla de línea: las prendas ajustadas (licras, bikers) NO van en Blanco nube,
+  porque transparenta.
+*/
+const PALETA = {
+  men: ["BLACK", "STEEL_GRAY", "NAVY"],
+  women: ["BLACK", "MAUVE", "LIME", "MOCHA", "SAGE", "CLOUD_BLUE", "LAVENDER", "STEEL_GRAY", "CLOUD"],
+  unisex: ["BLACK", "STEEL_GRAY", "NAVY"],
+};
+window.ZEVIX_PALETA = PALETA;
+
+const TALLAS = {
+  men: ["S", "M", "L", "XL", "XXL"],
+  women: ["XS", "S", "M", "L", "XL"],
+  unisex: ["Única"],
+};
+
+window.ZEVIX_CATEGORIAS = {
+  tops: "Tops",
+  bottoms: "Leggings y pantalones",
+  shorts: "Shorts",
+  abrigos: "Hoodies y chaquetas",
+  sets: "Sets",
+  vestidos: "Vestidos",
+  accesorios: "Accesorios",
+};
+
+window.ZEVIX_LINEAS = ["CORE", "FORCE", "FLEX", "RUN", "PRO"];
+
+// colorFoto = color en que aparece la prenda en su foto (se muestra seleccionado primero)
+// Nombres, telas, peso (GSM), fit y características: del documento técnico RFQ Cápsula 01.
+// "Lanzamiento" = las 4 piezas clave del dosier (playera, shorts, hoodie y gorra).
+window.ZEVIX_PRODUCTOS = [
+  // ---------- HOMBRE ----------
+  { id: "M01", genero: "men", categoria: "tops", nombre: "Core T-Shirt", linea: "CORE", etiqueta: "Lanzamiento", precio: 21.99, mercado: 30, colorFoto: "BLACK",
+    descripcion: "Playera esencial de secado rápido para entrenar todos los días." },
+  { id: "M02", genero: "men", categoria: "tops", nombre: "Force T-Shirt", linea: "FORCE", precio: 21.99, mercado: 35, colorFoto: "STEEL_GRAY",
+    descripcion: "Compresión ligera y tacto premium para sesiones intensas." },
+  { id: "M03", genero: "men", categoria: "tops", nombre: "Performance Tank", linea: "FORCE", precio: 19.99, mercado: 25, colorFoto: "BLACK",
+    descripcion: "Ligero y libre de hombros para entrenar sin límites." },
+  { id: "M04", genero: "men", categoria: "shorts", nombre: "Training Shorts", linea: "FLEX", etiqueta: "Lanzamiento", precio: 22.99, mercado: 32, colorFoto: "BLACK",
+    descripcion: "Short atlético ligero con cintura elástica y cordón." },
+  { id: "M05", genero: "men", categoria: "bottoms", nombre: "Performance Jogger", linea: "CORE", precio: 29.99, mercado: 45, colorFoto: "BLACK",
+    descripcion: "Jogger tapered con tobillo ajustado para entrenar y salir." },
+  { id: "M06", genero: "men", categoria: "abrigos", nombre: "Performance Hoodie", linea: "CORE", etiqueta: "Lanzamiento", precio: 46.99, mercado: 62, colorFoto: "BLACK",
+    descripcion: "Para calentar, viajar y vivir. Estructura limpia, sin ruido." },
+  { id: "M07", genero: "men", categoria: "tops", nombre: "Long Sleeve Top", linea: "RUN", precio: 24.99, mercado: 35, colorFoto: "BLACK",
+    descripcion: "Manga larga ligera con puño largo para correr y entrenar." },
+  { id: "M08", genero: "men", categoria: "bottoms", ajustada: true, nombre: "Performance Legging", linea: "PRO", precio: 29.99, mercado: 40, colorFoto: "BLACK",
+    descripcion: "Compresión media que se queda en su sitio. Opaca y resistente." },
+  { id: "M09", genero: "men", categoria: "bottoms", ajustada: true, nombre: "Performance Legging con bolsillo", linea: "PRO", precio: 31.99, mercado: 45, colorFoto: "BLACK",
+    descripcion: "Todo lo del Performance Legging, con bolsillo lateral para el teléfono." },
+  { id: "M10", genero: "men", categoria: "shorts", ajustada: true, nombre: "Performance Shorts con bolsillo", linea: "FLEX", precio: 23.99, mercado: 35, colorFoto: "BLACK",
+    descripcion: "Short ajustado de largo medio con bolsillo para el teléfono." },
+
+  // ---------- MUJER ----------
+  { id: "W01", genero: "women", categoria: "tops", nombre: "Flex Sports Bra", linea: "FLEX", precio: 29.99, mercado: 45, colorFoto: "BLACK",
+    descripcion: "Soporte medio con banda firme y tacto suave." },
+  { id: "W02", genero: "women", categoria: "tops", nombre: "Flex Long Sleeve Top", linea: "FLEX", precio: 29.99, mercado: 45, colorFoto: "BLACK",
+    descripcion: "Segunda piel de manga larga con thumbhole." },
+  { id: "W03", genero: "women", categoria: "tops", nombre: "Flex Tank Top", linea: "FLEX", precio: 19.99, mercado: 30, colorFoto: "LIME",
+    descripcion: "Tank ligero y suave que se mueve contigo." },
+  { id: "W04", genero: "women", categoria: "bottoms", ajustada: true, nombre: "Flex Leggings", linea: "FLEX", precio: 49.99, mercado: 65, colorFoto: "BLACK",
+    descripcion: "Cintura alta, compresión media y squat-proof." },
+  { id: "W05", genero: "women", categoria: "bottoms", ajustada: true, nombre: "Flex Flare Leggings", linea: "FLEX", precio: 44.99, mercado: 60, colorFoto: "MAUVE",
+    descripcion: "Pierna flare y cintura alta, del gym a la calle." },
+  { id: "W06", genero: "women", categoria: "abrigos", nombre: "Performance Hoodie", linea: "CORE", etiqueta: "Lanzamiento", precio: 46.99, mercado: 62, colorFoto: "STEEL_GRAY",
+    descripcion: "Hoodie de corte limpio para entrenar y para todo lo demás." },
+  { id: "W07", genero: "women", categoria: "shorts", ajustada: true, nombre: "Flex Biker Shorts", linea: "FLEX", precio: 29.99, mercado: 45, colorFoto: "MAUVE",
+    descripcion: "Biker de cintura alta y compresión media. No se enrolla." },
+  { id: "W08", genero: "women", categoria: "abrigos", nombre: "Cropped Jacket", linea: "RUN", precio: 49.99, mercado: 65, colorFoto: "MAUVE",
+    descripcion: "Chaqueta ligera de cuello alto con cierre frontal." },
+  { id: "W09", oculto: true, genero: "women", categoria: "bottoms", nombre: "Performance Sweatpant", linea: "CORE", precio: 34.99, mercado: 50, colorFoto: "BLACK",
+    descripcion: "Relaxed y cómodo para antes y después de entrenar." },
+  { id: "W10", genero: "women", categoria: "sets", ajustada: true, nombre: "Flex Cutout Set", linea: "FLEX", precio: 84.99, mercado: 100, colorFoto: "LIME",
+    descripcion: "Top manga larga con cutout frontal + legging. Un set completo." },
+
+  // ---------- NUEVAS DEL DOSIER (fotos de las publicaciones de Instagram) ----------
+  { id: "M11", genero: "men", categoria: "accesorios", nombre: "Performance Socks (3 pares)", linea: "CORE", precio: 11.99, mercado: 20, colorFoto: "BLACK", tallas: ["39–42", "43–46"],
+    descripcion: "Calcetines con compresión ligera y soporte en el arco." },
+  { id: "W11", genero: "women", categoria: "sets", ajustada: true, nombre: "Flex Seamless Set", linea: "FLEX", precio: 79.99, mercado: 95, colorFoto: "MAUVE",
+    descripcion: "Set sin costuras: top manga larga + legging. Moldea y no se transparenta." },
+  { id: "W12", genero: "women", categoria: "tops", nombre: "Flex Racerback Bra", linea: "FLEX", precio: 24.99, mercado: 40, colorFoto: "LIME",
+    descripcion: "Espalda deportiva racerback con soporte medio." },
+  { id: "W13", genero: "women", categoria: "vestidos", nombre: "Flex Sports Dress", linea: "FLEX", precio: 44.99, mercado: 60, colorFoto: "BLACK",
+    descripcion: "Vestido deportivo con short interno. Del court a la calle." },
+  { id: "W14", genero: "women", categoria: "accesorios", nombre: "Flex Headband", linea: "FLEX", precio: 4.99, mercado: 14, colorFoto: "MAUVE", tallas: ["Única"],
+    descripcion: "Cinta deportiva antideslizante que absorbe el sudor." },
+  { id: "W15", genero: "women", categoria: "accesorios", nombre: "High Socks (3 pares)", linea: "CORE", precio: 11.99, mercado: 20, colorFoto: "CLOUD", tallas: ["35–38", "39–42"],
+    descripcion: "Calcetines altos con compresión ligera." },
+
+  // ---------- ACCESORIOS (aparecen en Hombre y Mujer) ----------
+  { id: "A01", genero: "unisex", categoria: "accesorios", nombre: "Performance Cap", linea: "CORE", etiqueta: "Lanzamiento", precio: 13.99, mercado: 28, colorFoto: "BLACK",
+    descripcion: "Gorra ligera y ajustable con logo bordado." },
+].map((p) => {
+  let colores = PALETA[p.genero].filter((c) => !(p.ajustada && c === "CLOUD"));
+  // El color de la foto va primero, para que lo que se ve sea lo que se elige.
+  if (p.colorFoto) colores = [p.colorFoto, ...colores.filter((c) => c !== p.colorFoto)];
+  return {
+    foto: `img/fotos/${p.id}.jpg`,
+    // Ficha técnica: viene de fichas.js (generado desde el RFQ v2)
+    ficha: (window.ZEVIX_FICHAS || {})[p.id],
+    colores,
+    tallas: TALLAS[p.genero],
+    ...p,
+  };
+});

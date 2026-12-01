@@ -1,0 +1,437 @@
+// ZEVIX — catálogo y "Mi selección"
+(function () {
+  const CONFIG = window.ZEVIX_CONFIG || {};
+  const COLORES = window.ZEVIX_COLORES || {};
+  const PRODUCTOS = window.ZEVIX_PRODUCTOS || [];
+  const CLAVE = "zevix-seleccion";
+
+  const porId = Object.fromEntries(PRODUCTOS.map((p) => [p.id, p]));
+  const dinero = (n) => `${CONFIG.moneda || "US$"} ${n.toFixed(2)}`;
+  // Foto de la prenda en el color pedido (img/colores/ID_COLOR.jpg); la original si es el color de la foto
+  const fotoDe = (p, color) => (!color || color === p.colorFoto ? p.foto : `img/colores/${p.id}_${color}.jpg`);
+  const foto = (p, clase, color) =>
+    p.foto
+      ? `<img class="${clase}" src="${fotoDe(p, color)}" alt="${escapar(p.nombre)}${color ? " color " + COLORES[color].nombre : ""}" loading="lazy" />`
+      : `<div class="${clase} sin-foto"><span>ZEVIX</span><small>Foto próximamente</small></div>`;
+  const escapar = (s) =>
+    String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // ---------- Guardado de la selección (sobrevive al recargar) ----------
+  function leer() {
+    try {
+      const datos = JSON.parse(localStorage.getItem(CLAVE) || "[]");
+      return Array.isArray(datos) ? datos.filter((i) => porId[i.id]) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+  function guardar() {
+    try {
+      localStorage.setItem(CLAVE, JSON.stringify(seleccion));
+    } catch (e) {
+      /* sin almacenamiento: la selección dura mientras la página esté abierta */
+    }
+  }
+  let seleccion = leer();
+
+  // ---------- Catálogo ----------
+  const CATEGORIAS = window.ZEVIX_CATEGORIAS || {};
+  const LINEAS = window.ZEVIX_LINEAS || [];
+  const PALETA = window.ZEVIX_PALETA || {};
+  const filtros = {
+    women: { categoria: "", linea: "", color: "" },
+    men: { categoria: "", linea: "", color: "" },
+  };
+  const delGenero = (g) => PRODUCTOS.filter((p) => !p.oculto && (p.genero === g || p.genero === "unisex"));
+
+  function tarjeta(p, genero) {
+    const f = filtros[genero];
+    const color = f.color && p.colores.includes(f.color) ? f.color : p.colores[0];
+    const swatches = p.colores
+      .map(
+        (c) => `<button type="button" class="swatch${c === color ? " active" : ""}" data-color="${c}"
+          style="--swatch:${COLORES[c].hex}" title="${COLORES[c].nombre}" aria-label="Color ${COLORES[c].nombre}"
+          aria-pressed="${c === color}"></button>`
+      )
+      .join("");
+    const unica = p.tallas.length === 1;
+    const tallas = p.tallas
+      .map(
+        (t) => `<button type="button" class="size${unica ? " active" : ""}" data-size="${t}" aria-pressed="${unica}">${t}</button>`
+      )
+      .join("");
+    return `
+      <article class="catalog-card shop-card" data-id="${p.id}" id="producto-${genero}-${p.id}">
+        <div class="catalog-image shop-image">
+          ${foto(p, "prenda", color)}
+        </div>
+        <div class="catalog-body">
+          <div class="catalog-topline">
+            <button type="button" class="catalog-tag tag-link" data-set-linea="${p.linea}" data-genero="${genero}" title="Ver línea ${p.linea}">${p.linea}</button>
+            ${p.etiqueta ? `<span class="catalog-badge">${p.etiqueta}</span>` : ""}
+          </div>
+          <h3>${escapar(p.nombre)}</h3>
+          <p>${escapar(p.descripcion)}</p>
+          ${p.ficha ? `<details class="ficha">
+            <summary>Detalles de la prenda</summary>
+            <dl>
+              <dt>Tela</dt><dd>${escapar(p.ficha.tela)}</dd>
+              <dt>Ajuste</dt><dd>${escapar(p.ficha.fit)}</dd>
+              <dt>Beneficios</dt><dd>${escapar(p.ficha.detalles)}</dd>
+            </dl>
+          </details>` : ""}
+          <p class="price">${dinero(p.precio)}</p>
+          <div class="option-row">
+            <span class="option-label">Color: <strong class="color-name">${COLORES[color].nombre}</strong> <em class="color-count">· ${p.colores.length} colores</em></span>
+            <div class="swatches">${swatches}</div>
+          </div>
+          <div class="option-row">
+            <span class="option-label">Talla</span>
+            <div class="sizes">${tallas}</div>
+          </div>
+          <p class="card-msg" aria-live="polite"></p>
+          <button type="button" class="button button-lime add-btn">Agregar a mi selección</button>
+        </div>
+      </article>`;
+  }
+
+  function chip(texto, activo, attrs) {
+    return `<button type="button" class="chip${activo ? " active" : ""}" aria-pressed="${activo}" ${attrs}>${texto}</button>`;
+  }
+
+  function pintarFiltros(genero) {
+    const cont = document.querySelector(`[data-filters="${genero}"]`);
+    if (!cont) return;
+    const f = filtros[genero];
+    const lista = delGenero(genero);
+    const cats = Object.keys(CATEGORIAS).filter((c) => lista.some((p) => p.categoria === c));
+    const lineas = LINEAS.filter((l) => lista.some((p) => p.linea === l));
+    const colores = (PALETA[genero] || []).filter((c) => lista.some((p) => p.colores.includes(c)));
+    const g = `data-genero="${genero}"`;
+    cont.innerHTML = `
+      <div class="filter-row" role="group" aria-label="Categoría">
+        ${chip("Todo", !f.categoria, `data-set-categoria="" ${g}`)}
+        ${cats.map((c) => chip(CATEGORIAS[c], f.categoria === c, `data-set-categoria="${c}" ${g}`)).join("")}
+      </div>
+      <div class="filter-row" role="group" aria-label="Línea">
+        ${chip("Todas las líneas", !f.linea, `data-set-linea="" ${g}`)}
+        ${lineas.map((l) => chip(l, f.linea === l, `data-set-linea="${l}" ${g}`)).join("")}
+      </div>
+      <div class="filter-row filter-colors" role="group" aria-label="Color">
+        <span class="filter-label">Color</span>
+        ${chip("Todos", !f.color, `data-set-color="" ${g}`)}
+        ${colores
+          .map(
+            (c) => `<button type="button" class="swatch filter-swatch${f.color === c ? " active" : ""}" aria-pressed="${f.color === c}"
+              style="--swatch:${COLORES[c].hex}" title="${COLORES[c].nombre}" aria-label="Filtrar por ${COLORES[c].nombre}"
+              data-set-color="${c}" ${g}></button>`
+          )
+          .join("")}
+        ${f.color ? `<span class="filter-label filter-current">${COLORES[f.color].nombre}</span>` : ""}
+      </div>`;
+  }
+
+  function pintarCatalogo() {
+    document.querySelectorAll("[data-catalog]").forEach((grid) => {
+      const genero = grid.getAttribute("data-catalog");
+      const f = filtros[genero];
+      const lista = delGenero(genero).filter(
+        (p) =>
+          (!f.categoria || p.categoria === f.categoria) &&
+          (!f.linea || p.linea === f.linea) &&
+          (!f.color || p.colores.includes(f.color))
+      );
+      grid.innerHTML = lista.length
+        ? lista.map((p) => tarjeta(p, genero)).join("")
+        : `<div class="catalog-empty"><p>No hay prendas con esa combinación todavía.</p>
+           <button type="button" class="button button-ghost" data-reset-filtros data-genero="${genero}">Ver todo</button></div>`;
+      const cuenta = document.querySelector(`[data-count="${genero}"]`);
+      if (cuenta) cuenta.textContent = `${lista.length} ${lista.length === 1 ? "prenda" : "prendas"}`;
+      pintarFiltros(genero);
+    });
+  }
+
+  function cambiarFiltro(generos, cambios) {
+    generos.forEach((g) => Object.assign(filtros[g], cambios));
+    pintarCatalogo();
+  }
+
+  function irA(selector) {
+    const el = document.querySelector(selector);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function verProducto(id) {
+    const p = porId[id];
+    if (!p) return;
+    const genero = p.genero === "unisex" ? "men" : p.genero;
+    filtros[genero] = { categoria: "", linea: "", color: "" };
+    pintarCatalogo();
+    const card = document.getElementById(`producto-${genero}-${id}`);
+    if (!card) return;
+    card.scrollIntoView({ behavior: "smooth", block: "center" });
+    card.classList.remove("destacado");
+    void card.offsetWidth;
+    card.classList.add("destacado");
+  }
+
+  function alHacerClicEnNavegacion(e) {
+    const linea = e.target.closest("[data-filtro-linea]");
+    if (linea) {
+      e.preventDefault();
+      cambiarFiltro(["women", "men"], { linea: linea.dataset.filtroLinea, categoria: "", color: "" });
+      irA("#women");
+      return true;
+    }
+    const cat = e.target.closest("[data-filtro-categoria]");
+    if (cat) {
+      e.preventDefault();
+      cambiarFiltro(["women", "men"], { categoria: cat.dataset.filtroCategoria, linea: "", color: "" });
+      irA(cat.getAttribute("href") || "#women");
+      return true;
+    }
+    const prod = e.target.closest("[data-ver-producto]");
+    if (prod) {
+      e.preventDefault();
+      verProducto(prod.dataset.verProducto);
+      return true;
+    }
+    const g = e.target.closest("[data-genero]");
+    if (!g) return false;
+    const genero = g.dataset.genero;
+    if (g.matches("[data-set-categoria]")) cambiarFiltro([genero], { categoria: g.dataset.setCategoria });
+    else if (g.matches("[data-set-linea]")) cambiarFiltro([genero], { linea: g.dataset.setLinea });
+    else if (g.matches("[data-set-color]")) cambiarFiltro([genero], { color: g.dataset.setColor });
+    else if (g.matches("[data-reset-filtros]")) cambiarFiltro([genero], { categoria: "", linea: "", color: "" });
+    else return false;
+    return true;
+  }
+
+  function alHacerClicEnCatalogo(e) {
+    const card = e.target.closest(".shop-card");
+    if (!card) return;
+    const p = porId[card.dataset.id];
+    const msg = card.querySelector(".card-msg");
+
+    const sw = e.target.closest(".swatch");
+    if (sw) {
+      card.querySelectorAll(".swatch").forEach((b) => {
+        b.classList.toggle("active", b === sw);
+        b.setAttribute("aria-pressed", b === sw);
+      });
+      const c = sw.dataset.color;
+      card.querySelector(".color-name").textContent = COLORES[c].nombre;
+      const img = card.querySelector("img.prenda");
+      if (img) {
+        img.classList.add("cambiando");
+        const nueva = new Image();
+        nueva.onload = nueva.onerror = () => {
+          img.src = nueva.src;
+          img.alt = `${p.nombre} color ${COLORES[c].nombre}`;
+          img.classList.remove("cambiando");
+        };
+        nueva.src = fotoDe(p, c);
+      }
+      return;
+    }
+
+    const sz = e.target.closest(".size");
+    if (sz) {
+      card.querySelectorAll(".size").forEach((b) => {
+        b.classList.toggle("active", b === sz);
+        b.setAttribute("aria-pressed", b === sz);
+      });
+      msg.textContent = "";
+      msg.classList.remove("error");
+      return;
+    }
+
+    if (e.target.closest(".add-btn")) {
+      const color = card.querySelector(".swatch.active").dataset.color;
+      const tallaBtn = card.querySelector(".size.active");
+      if (!tallaBtn) {
+        msg.textContent = "Elige una talla primero.";
+        msg.classList.add("error");
+        return;
+      }
+      agregar(p.id, color, tallaBtn.dataset.size);
+      msg.classList.remove("error");
+      msg.textContent = "✓ Agregado a tu selección";
+      setTimeout(() => (msg.textContent = ""), 2200);
+    }
+  }
+
+  // ---------- Selección ----------
+  function agregar(id, color, talla) {
+    const existente = seleccion.find((i) => i.id === id && i.color === color && i.talla === talla);
+    if (existente) existente.cantidad += 1;
+    else seleccion.push({ id, color, talla, cantidad: 1 });
+    guardar();
+    pintarSeleccion();
+    avisar("Prenda agregada a tu selección");
+  }
+
+  function total() {
+    return seleccion.reduce((s, i) => s + porId[i.id].precio * i.cantidad, 0);
+  }
+
+  function pintarSeleccion() {
+    const unidades = seleccion.reduce((s, i) => s + i.cantidad, 0);
+    document.querySelectorAll("[data-cart-count]").forEach((el) => {
+      el.textContent = unidades;
+      el.hidden = unidades === 0;
+    });
+
+    const lista = document.getElementById("cart-items");
+    const vacio = document.getElementById("cart-empty");
+    const pie = document.getElementById("cart-footer");
+    if (!lista) return;
+
+    vacio.hidden = seleccion.length > 0;
+    pie.hidden = seleccion.length === 0;
+    lista.innerHTML = seleccion
+      .map((i, n) => {
+        const p = porId[i.id];
+        return `
+        <li class="cart-item">
+          <span class="cart-color" style="--swatch:${COLORES[i.color].hex}"></span>${foto(p, "cart-thumb", i.color)}
+          <div class="cart-info">
+            <strong>${escapar(p.nombre)}</strong>
+            <span>${COLORES[i.color].nombre} · Talla ${i.talla}</span>
+            <span class="cart-price">${dinero(p.precio * i.cantidad)}</span>
+          </div>
+          <div class="qty">
+            <button type="button" data-qty="-1" data-index="${n}" aria-label="Quitar uno">−</button>
+            <span>${i.cantidad}</span>
+            <button type="button" data-qty="1" data-index="${n}" aria-label="Agregar uno">+</button>
+          </div>
+          <button type="button" class="cart-remove" data-remove="${n}" aria-label="Eliminar ${escapar(p.nombre)}">×</button>
+        </li>`;
+      })
+      .join("");
+    document.getElementById("cart-total").textContent = dinero(total());
+  }
+
+  function alHacerClicEnSeleccion(e) {
+    const q = e.target.closest("[data-qty]");
+    if (q) {
+      const item = seleccion[+q.dataset.index];
+      item.cantidad += +q.dataset.qty;
+      if (item.cantidad <= 0) seleccion.splice(+q.dataset.index, 1);
+      guardar();
+      pintarSeleccion();
+      return;
+    }
+    const r = e.target.closest("[data-remove]");
+    if (r) {
+      seleccion.splice(+r.dataset.remove, 1);
+      guardar();
+      pintarSeleccion();
+    }
+  }
+
+  function mensajeWhatsApp() {
+    const nombre = document.getElementById("cart-name").value.trim();
+    const zona = document.getElementById("cart-zone").value.trim();
+    const lineas = seleccion.map((i) => {
+      const p = porId[i.id];
+      return `• ${i.cantidad} x ${p.nombre} (${p.id}) — ${COLORES[i.color].nombre}, talla ${i.talla} — ${dinero(p.precio * i.cantidad)}`;
+    });
+    return [
+      "Hola ZEVIX, quiero hacer este pedido:",
+      "",
+      ...lineas,
+      "",
+      `Total: ${dinero(total())}`,
+      nombre ? `Nombre: ${nombre}` : "",
+      zona ? `Ciudad / sector: ${zona}` : "",
+      "",
+      "¿Me confirman disponibilidad, envío y forma de pago?",
+    ]
+      .filter((l, idx, arr) => !(l === "" && arr[idx - 1] === ""))
+      .join("\n");
+  }
+
+  function enviarWhatsApp() {
+    if (!seleccion.length) return;
+    const numero = String(CONFIG.whatsapp || "").replace(/\D/g, "");
+    const texto = encodeURIComponent(mensajeWhatsApp());
+    const url = numero ? `https://wa.me/${numero}?text=${texto}` : `https://wa.me/?text=${texto}`;
+    window.open(url, "_blank", "noopener");
+  }
+
+  // ---------- Panel lateral ----------
+  let ultimoFoco = null;
+  function abrir() {
+    const panel = document.getElementById("cart");
+    ultimoFoco = document.activeElement;
+    panel.hidden = false;
+    document.body.classList.add("no-scroll");
+    requestAnimationFrame(() => panel.classList.add("open"));
+    panel.querySelector(".cart-close").focus();
+  }
+  function cerrar() {
+    const panel = document.getElementById("cart");
+    panel.classList.remove("open");
+    document.body.classList.remove("no-scroll");
+    setTimeout(() => (panel.hidden = true), 250);
+    if (ultimoFoco) ultimoFoco.focus();
+  }
+
+  let temporizador;
+  function avisar(texto) {
+    const t = document.getElementById("toast");
+    if (!t) return;
+    t.textContent = texto;
+    t.classList.add("show");
+    clearTimeout(temporizador);
+    temporizador = setTimeout(() => t.classList.remove("show"), 2000);
+  }
+
+  // ---------- Contacto ----------
+  function pintarContacto() {
+    const numero = String(CONFIG.whatsapp || "").replace(/\D/g, "");
+    const enlaces = [];
+    if (numero) enlaces.push(`<a href="https://wa.me/${numero}" target="_blank" rel="noopener">WhatsApp</a>`);
+    if (CONFIG.instagram)
+      enlaces.push(`<a href="https://instagram.com/${encodeURIComponent(CONFIG.instagram)}" target="_blank" rel="noopener">Instagram @${escapar(CONFIG.instagram)}</a>`);
+    if (CONFIG.email) enlaces.push(`<a href="mailto:${escapar(CONFIG.email)}">${escapar(CONFIG.email)}</a>`);
+    const cont = document.getElementById("contact-links");
+    if (cont) {
+      cont.innerHTML = enlaces.length
+        ? enlaces.join("")
+        : `<span>Escríbenos por WhatsApp desde “Mi selección”.</span>`;
+    }
+    // Comunidad: acceso anticipado a drops por WhatsApp (programa de fidelidad del dosier)
+    const comunidad = document.getElementById("community-link");
+    if (comunidad) {
+      const texto = encodeURIComponent("Hola ZEVIX, quiero unirme a la comunidad y tener acceso anticipado a los drops.");
+      comunidad.href = numero ? `https://wa.me/${numero}?text=${texto}` : `https://wa.me/?text=${texto}`;
+      comunidad.target = "_blank";
+      comunidad.rel = "noopener";
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    pintarCatalogo();
+    pintarSeleccion();
+    pintarContacto();
+
+    document.addEventListener("click", (e) => {
+      if (alHacerClicEnNavegacion(e)) return;
+      if (e.target.closest(".shop-card")) alHacerClicEnCatalogo(e);
+      if (e.target.closest("[data-open-sizes]")) document.getElementById("size-guide").showModal();
+      if (e.target.closest("[data-close-sizes]")) document.getElementById("size-guide").close();
+      if (e.target.closest("[data-open-cart]")) abrir();
+      if (e.target.closest("[data-close-cart]")) cerrar();
+      if (e.target.closest("#cart-items")) alHacerClicEnSeleccion(e);
+    });
+    document.getElementById("cart-send").addEventListener("click", enviarWhatsApp);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !document.getElementById("cart").hidden) cerrar();
+    });
+
+    const yearEl = document.getElementById("year");
+    if (yearEl) yearEl.textContent = new Date().getFullYear();
+  });
+})();
