@@ -114,7 +114,7 @@ window.ZEVIX_PRODUCTOS = [
     descripcion: "Short ajustado de largo medio con bolsillo para el teléfono." },
 
   // ---------- MUJER ----------
-  { id: "W01", genero: "women", categoria: "tops", nombre: "Flex Sports Bra", linea: "FLEX", precio: 29.99, mercado: 45, colorFoto: "BLACK",
+  { id: "W01", genero: "women", categoria: "tops", vistas: ["lado", "espalda"], nombre: "Flex Sports Bra", linea: "FLEX", precio: 29.99, mercado: 45, colorFoto: "BLACK",
     descripcion: "Soporte medio con banda firme y tacto suave." },
   { id: "W02", genero: "women", categoria: "tops", nombre: "Flex Long Sleeve Top", linea: "FLEX", precio: 29.99, mercado: 45, colorFoto: "BLACK",
     descripcion: "Segunda piel de manga larga con thumbhole." },
