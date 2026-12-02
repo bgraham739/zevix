@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ZEVIX · Showroom</title>
+  <meta name="description" content="Showroom virtual ZEVIX: elige una prenda y mira cómo se ve en cada color." />
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="showroom.css?v=202612012141" />
+</head>
+<body>
+  <main class="sr" id="sr">
+    <!-- Escenario: dos capas para revelar el look nuevo de arriba hacia abajo -->
+    <div class="sr-stage" aria-live="polite">
+      <div class="sr-floor" aria-hidden="true"></div>
+      <figure class="sr-model">
+        <img class="sr-look sr-look-a" id="look-a" alt="" />
+        <img class="sr-look sr-look-b" id="look-b" alt="" />
+        <span class="sr-band" id="band" aria-hidden="true"></span>
+      </figure>
+      <div class="sr-compare" id="compare" hidden>
+        <figure><img id="compare-img" alt="" /><figcaption id="compare-cap"></figcaption></figure>
+      </div>
+    </div>
+
+    <!-- Arriba -->
+    <header class="sr-top">
+      <a class="sr-brand" href="../" aria-label="Volver a la tienda ZEVIX">
+        <span class="sr-brand-name">Z E V I <b>X</b></span>
+        <span class="sr-brand-sub">SHOWROOM</span>
+      </a>
+      <nav class="sr-tabs glass" id="tabs" aria-label="Categorías"></nav>
+      <a class="sr-bag glass" href="../#seleccion" aria-label="Ver mi bolsa">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8Z" /><path d="M9 8a3 3 0 0 1 6 0" /></svg>
+        <span class="sr-bag-count" id="bag-count">0</span>
+      </a>
+    </header>
+
+    <!-- Riel de íconos -->
+    <aside class="sr-rail glass" aria-label="Acciones">
+      <button type="button" data-accion="probar" title="Pruébatelo tú"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c1.2-3.6 4-5.5 7-5.5s5.8 1.9 7 5.5" /></svg><span>Probar</span></button>
+      <button type="button" data-accion="guardar" title="Guardar" id="btn-guardar"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" /></svg><span>Guardar</span></button>
+      <button type="button" data-accion="comparar" title="Comparar con el look anterior" id="btn-comparar"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="7" height="14" rx="1.5" /><rect x="14" y="5" width="7" height="14" rx="1.5" /></svg><span>Comparar</span></button>
+      <button type="button" data-accion="compartir" title="Compartir"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="18" cy="18" r="2.5" /><path d="M8.2 11l7.6-4M8.2 13l7.6 4" /></svg><span>Compartir</span></button>
+    </aside>
+
+    <!-- Carrusel 3D de tarjetas -->
+    <section class="sr-cards" id="cards" aria-label="Prendas"></section>
+    <button type="button" class="sr-arrow sr-prev glass" id="prev" aria-label="Prenda anterior">‹</button>
+    <button type="button" class="sr-arrow sr-next glass" id="next" aria-label="Prenda siguiente">›</button>
+
+    <!-- Dock de compra -->
+    <section class="sr-dock glass" id="dock" aria-label="Prenda elegida">
+      <img class="sr-dock-thumb" id="dock-thumb" alt="" />
+      <div class="sr-dock-info">
+        <p class="sr-dock-line" id="dock-line"></p>
+        <h1 class="sr-dock-name" id="dock-name"></h1>
+        <p class="sr-dock-fit" id="dock-fit"></p>
+      </div>
+      <div class="sr-dock-colors">
+        <span class="sr-label">Color · <b id="dock-color"></b></span>
+        <div class="sr-swatches" id="dock-swatches"></div>
+      </div>
+      <div class="sr-dock-sizes">
+        <span class="sr-label">Talla</span>
+        <div class="sr-sizes" id="dock-sizes"></div>
+      </div>
+      <div class="sr-dock-buy">
+        <strong class="sr-price" id="dock-price"></strong>
+        <button type="button" class="sr-add" id="add">Agregar a la bolsa</button>
+      </div>
+    </section>
+
+    <p class="sr-msg" id="msg" role="status" aria-live="polite"></p>
+  </main>
+
+  <dialog class="sr-dialog" id="probar-dialog" aria-labelledby="probar-title">
+    <h2 id="probar-title">Pruébatelo tú</h2>
+    <p>Muy pronto podrás subir tu foto y verte con la prenda puesta, sin salir del showroom.</p>
+    <p class="sr-dialog-note">Mientras tanto, elige tu color y talla, y si tienes dudas sobre el ajuste revisa la guía de tallas en la tienda.</p>
+    <div class="sr-dialog-actions">
+      <a class="sr-add" href="../#calidad">Ver la guía de la tienda</a>
+      <button type="button" class="sr-ghost" id="probar-cerrar">Entendido</button>
+    </div>
+  </dialog>
+
+  <script src="../fichas.js?v=202612012141"></script>
+  <script src="../productos.js?v=202612012141"></script>
+  <script src="showroom.js?v=202612012141"></script>
+</body>
+</html>

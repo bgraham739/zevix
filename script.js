@@ -653,6 +653,7 @@
       if (e.target.closest("#pedido-otro")) abrirMiPedido();
     });
     if (location.hash === "#mi-pedido") abrirMiPedido();
+    if (location.hash === "#seleccion") abrir(); // la bolsa del showroom abre "Mi selección"
     document.getElementById("pago-modal-cerrar").addEventListener("click", cerrarPagoIntegrado);
     document.getElementById("pago-modal").addEventListener("cancel", (e) => { e.preventDefault(); cerrarPagoIntegrado(); });
     document.getElementById("pago-gracias-ok").addEventListener("click", () => { cerrarPagoIntegrado(); cerrar(); });
