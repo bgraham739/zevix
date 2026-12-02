@@ -22,7 +22,7 @@
     href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Raleway:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=202612012238" />
+  <link rel="stylesheet" href="styles.css?v=202612012259" />
 </head>
 <body>
   <header class="site-header">
@@ -62,14 +62,14 @@
             evolucionan cada día.
           </p>
           <div class="cta-row">
-            <a href="#women" class="button button-lime">Ver colección</a>
+            <a href="#novedades" class="button button-lime">Ver colección</a>
             <a href="#philosophy" class="button button-ghost">Nuestra filosofía</a>
           </div>
         </div>
 
         <div class="hero-visual" aria-label="Ropa ZEVIX">
-          <div class="visual-card card-1"><img src="img/posts/mujer_04_ZEVIX_Leggings.jpg" alt="Leggings ZEVIX" /></div>
-          <div class="visual-card card-2"><img src="img/posts/hombre_01_ZEVIX_Core.jpg" alt="Playera ZEVIX Core" /></div>
+          <div class="visual-card card-1"><img src="img/fotos/W10.jpg" alt="ZEVIX Flex Cutout Set" data-ver-producto="W10" /></div>
+          <div class="visual-card card-2"><img src="img/fotos/W01.jpg" alt="ZEVIX Sports Bra" data-ver-producto="W01" /></div>
           <div class="visual-card card-3"></div>
           <div class="badge-box">
             <span>HIGH</span>
@@ -87,6 +87,47 @@
         <span>FUNCIONAL</span>
         <span>CALIDAD</span>
         <span>CONSISTENCIA</span>
+      </div>
+    </section>
+
+    <section id="novedades" class="section novedades">
+      <div class="container">
+        <div class="section-header nov-header">
+          <div>
+            <p class="eyebrow">Novedades</p>
+            <h2>Lo nuevo de ZEVIX</h2>
+          </div>
+          <div class="nov-links"><a href="#women" class="button button-ghost">Ver todo Mujer</a><a href="#men" class="button button-ghost">Ver todo Hombre</a></div>
+        </div>
+        <div class="catalog-grid shop-grid nov-grid" data-novedades></div>
+      </div>
+    </section>
+
+    <section id="women" class="section women">
+      <div class="container women-wrap">
+        <div class="section-header women-header">
+          <p class="eyebrow">ZEVIX Mujer</p>
+          <h2>Activewear premium y compresiva. Segunda piel, cero ruido.</h2>
+        </div>
+
+        <div class="shop-toolbar"><div class="shop-filters" data-filters="women"></div><p class="shop-count" data-count="women" aria-live="polite"></p></div>
+        <div class="catalog-grid shop-grid women-catalog" data-catalog="women">
+          <noscript>Activa JavaScript para ver el catálogo.</noscript>
+        </div>
+      </div>
+    </section>
+
+    <section id="men" class="section women">
+      <div class="container women-wrap">
+        <div class="section-header women-header">
+          <p class="eyebrow">ZEVIX Hombre</p>
+          <h2>Performance para el día a día, con fuerza silenciosa y corte preciso.</h2>
+        </div>
+
+        <div class="shop-toolbar"><div class="shop-filters" data-filters="men"></div><p class="shop-count" data-count="men" aria-live="polite"></p></div>
+        <div class="catalog-grid shop-grid men-catalog" data-catalog="men">
+          <noscript>Activa JavaScript para ver el catálogo.</noscript>
+        </div>
       </div>
     </section>
 
@@ -354,34 +395,6 @@
       </div>
     </section>
 
-    <section id="women" class="section women">
-      <div class="container women-wrap">
-        <div class="section-header women-header">
-          <p class="eyebrow">ZEVIX Mujer</p>
-          <h2>Activewear premium y compresiva. Segunda piel, cero ruido.</h2>
-        </div>
-
-        <div class="shop-toolbar"><div class="shop-filters" data-filters="women"></div><p class="shop-count" data-count="women" aria-live="polite"></p></div>
-        <div class="catalog-grid shop-grid women-catalog" data-catalog="women">
-          <noscript>Activa JavaScript para ver el catálogo.</noscript>
-        </div>
-      </div>
-    </section>
-
-    <section id="men" class="section women">
-      <div class="container women-wrap">
-        <div class="section-header women-header">
-          <p class="eyebrow">ZEVIX Hombre</p>
-          <h2>Performance para el día a día, con fuerza silenciosa y corte preciso.</h2>
-        </div>
-
-        <div class="shop-toolbar"><div class="shop-filters" data-filters="men"></div><p class="shop-count" data-count="men" aria-live="polite"></p></div>
-        <div class="catalog-grid shop-grid men-catalog" data-catalog="men">
-          <noscript>Activa JavaScript para ver el catálogo.</noscript>
-        </div>
-      </div>
-    </section>
-
     <section id="shop" class="section cta-section">
       <div class="container cta-box">
         <div>
@@ -600,6 +613,34 @@
       </div>
     </aside>
   </div>
+  <dialog class="pm-dialog" id="producto-modal" aria-labelledby="pm-nombre">
+    <button type="button" class="pm-cerrar" data-pm-cerrar aria-label="Cerrar">×</button>
+    <div class="pm-grid">
+      <div class="pm-galeria">
+        <div class="pm-foto"></div>
+        <div class="pm-vistas" role="group" aria-label="Vistas"></div>
+      </div>
+      <div class="pm-info">
+        <p class="eyebrow pm-linea"></p>
+        <h2 class="pm-nombre" id="pm-nombre"></h2>
+        <p class="pm-precio"></p>
+        <p class="pm-desc"></p>
+        <div class="pm-bloque">
+          <span class="option-label">Color: <strong class="pm-color"></strong></span>
+          <div class="swatches pm-swatches"></div>
+        </div>
+        <div class="pm-bloque">
+          <span class="option-label">Talla <button type="button" class="pm-guia" data-pm-tallas-guia>Guía de tallas</button></span>
+          <div class="sizes pm-tallas"></div>
+        </div>
+        <button type="button" class="button button-lime pm-agregar" id="pm-agregar">Agregar a mi selección</button>
+        <p class="pm-msg" id="pm-msg" role="status" aria-live="polite"></p>
+        <dl class="pm-ficha"></dl>
+        <button type="button" class="pm-compartir" id="pm-compartir">Compartir esta prenda</button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog class="size-dialog" id="size-guide" aria-labelledby="size-title">
     <div class="cart-head">
       <h2 id="size-title">Guía de tallas</h2>
@@ -660,8 +701,8 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="fichas.js?v=202612012238"></script>
-  <script src="productos.js?v=202612012238"></script>
-  <script src="script.js?v=202612012238"></script>
+  <script src="fichas.js?v=202612012259"></script>
+  <script src="productos.js?v=202612012259"></script>
+  <script src="script.js?v=202612012259"></script>
 </body>
 </html>

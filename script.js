@@ -45,10 +45,11 @@
     women: { categoria: "", linea: "", color: "" },
     men: { categoria: "", linea: "", color: "" },
   };
-  const delGenero = (g) => PRODUCTOS.filter((p) => !p.oculto && (p.genero === g || p.genero === "unisex"));
+  const nuevoPrimero = (a, b) => (b.vistas ? 1 : 0) - (a.vistas ? 1 : 0);
+  const delGenero = (g) => PRODUCTOS.filter((p) => !p.oculto && (p.genero === g || p.genero === "unisex")).sort(nuevoPrimero);
 
   function tarjeta(p, genero) {
-    const f = filtros[genero];
+    const f = filtros[genero] || {};
     const color = f.color && p.colores.includes(f.color) ? f.color : p.colores[0];
     const swatches = p.colores
       .map(
@@ -57,45 +58,25 @@
           aria-pressed="${c === color}"></button>`
       )
       .join("");
-    const unica = p.tallas.length === 1;
-    const tallas = p.tallas
-      .map(
-        (t) => `<button type="button" class="size${unica ? " active" : ""}" data-size="${t}" aria-pressed="${unica}">${t}</button>`
-      )
-      .join("");
     return `
       <article class="catalog-card shop-card" data-id="${p.id}" id="producto-${genero}-${p.id}">
-        <div class="catalog-image shop-image">
+        <div class="catalog-image shop-image" data-abrir-producto title="Ver ${escapar(p.nombre)}">
           ${foto(p, "prenda", color)}
           ${p.vistas ? `<div class="vistas" role="group" aria-label="Vistas">${["frente", ...p.vistas].map((v, i) =>
             `<button type="button" class="vista-dot${i ? "" : " activa"}" data-vista="${v}" aria-label="Ver ${NOMBRE_VISTA[v] || v}" aria-pressed="${!i}"></button>`).join("")}</div>` : ""}
         </div>
         <div class="catalog-body">
           <div class="catalog-topline">
-            <button type="button" class="catalog-tag tag-link" data-set-linea="${p.linea}" data-genero="${genero}" title="Ver línea ${p.linea}">${p.linea}</button>
+            <button type="button" class="catalog-tag tag-link" data-set-linea="${p.linea}" data-genero="${genero === "nov" ? (p.genero === "unisex" ? "men" : p.genero) : genero}" title="Ver línea ${p.linea}">${p.linea}</button>
             ${p.etiqueta ? `<span class="catalog-badge">${p.etiqueta}</span>` : ""}
           </div>
-          <h3>${escapar(p.nombre)}</h3>
-          <p>${escapar(p.descripcion)}</p>
-          ${p.ficha ? `<details class="ficha">
-            <summary>Detalles de la prenda</summary>
-            <dl>
-              <dt>Tela</dt><dd>${escapar(p.ficha.tela)}</dd>
-              <dt>Ajuste</dt><dd>${escapar(p.ficha.fit)}</dd>
-              <dt>Beneficios</dt><dd>${escapar(p.ficha.detalles)}</dd>
-            </dl>
-          </details>` : ""}
+          <h3><button type="button" class="card-nombre" data-abrir-producto>${escapar(p.nombre)}</button></h3>
           <p class="price">${dinero(p.precio)}</p>
           <div class="option-row">
             <span class="option-label">Color: <strong class="color-name">${COLORES[color].nombre}</strong> <em class="color-count">· ${p.colores.length} colores</em></span>
             <div class="swatches">${swatches}</div>
           </div>
-          <div class="option-row">
-            <span class="option-label">Talla</span>
-            <div class="sizes">${tallas}</div>
-          </div>
-          <p class="card-msg" aria-live="polite"></p>
-          <button type="button" class="button button-lime add-btn">Agregar a mi selección</button>
+          <button type="button" class="button button-lime add-btn" data-abrir-producto>Ver prenda</button>
         </div>
       </article>`;
   }
@@ -136,6 +117,16 @@
       </div>`;
   }
 
+  function pintarNovedades() {
+    const grid = document.querySelector("[data-novedades]");
+    if (!grid) return;
+    const lanz = (p) => (p.etiqueta === "Lanzamiento" ? 1 : 0);
+    const lista = PRODUCTOS.filter((p) => !p.oculto)
+      .sort((a, b) => nuevoPrimero(a, b) || lanz(b) - lanz(a))
+      .slice(0, 4);
+    grid.innerHTML = lista.map((p) => tarjeta(p, "nov")).join("");
+  }
+
   function pintarCatalogo() {
     document.querySelectorAll("[data-catalog]").forEach((grid) => {
       const genero = grid.getAttribute("data-catalog");
@@ -167,17 +158,84 @@
   }
 
   function verProducto(id) {
+    if (porId[id]) abrirProducto(id);
+  }
+
+  // ---------- Ficha de producto (vista rápida) ----------
+  const ficha = { p: null, color: "", vista: "frente", talla: "" };
+  function pintarFicha() {
+    const { p, color, vista, talla } = ficha;
+    const d = document.getElementById("producto-modal");
+    const vistas = ["frente", ...(p.vistas || [])];
+    d.querySelector(".pm-foto").innerHTML = `<img src="${vistaDe(p, color, vista)}" alt="${escapar(p.nombre)} color ${COLORES[color].nombre}" />`;
+    d.querySelector(".pm-vistas").innerHTML = vistas.length > 1 ? vistas.map((v) =>
+      `<button type="button" class="pm-vista${v === vista ? " activa" : ""}" data-pm-vista="${v}" aria-pressed="${v === vista}">
+        <img src="${vistaDe(p, color, v)}" alt="" /><span>${NOMBRE_VISTA[v] || v}</span></button>`).join("") : "";
+    d.querySelector(".pm-linea").textContent = `${p.linea} · ${CATEGORIAS[p.categoria] || ""}`;
+    d.querySelector(".pm-nombre").textContent = p.nombre;
+    d.querySelector(".pm-precio").textContent = dinero(p.precio);
+    d.querySelector(".pm-desc").textContent = p.descripcion;
+    d.querySelector(".pm-color").textContent = COLORES[color].nombre;
+    d.querySelector(".pm-swatches").innerHTML = p.colores.map((c) =>
+      `<button type="button" class="swatch${c === color ? " active" : ""}" data-pm-color="${c}" style="--swatch:${COLORES[c].hex}"
+        title="${COLORES[c].nombre}" aria-label="Color ${COLORES[c].nombre}" aria-pressed="${c === color}"></button>`).join("");
+    d.querySelector(".pm-tallas").innerHTML = p.tallas.map((t) =>
+      `<button type="button" class="size${t === talla ? " active" : ""}" data-pm-talla="${escapar(t)}" aria-pressed="${t === talla}">${escapar(t)}</button>`).join("");
+    const f = p.ficha || {};
+    d.querySelector(".pm-ficha").innerHTML = p.ficha ? `
+      <dt>Tela</dt><dd>${escapar(f.tela)}</dd><dt>Ajuste</dt><dd>${escapar(f.fit)}</dd><dt>Beneficios</dt><dd>${escapar(f.detalles)}</dd>` : "";
+    (p.vistas || []).forEach((v) => p.colores.forEach((c) => { if (c === color) new Image().src = vistaDe(p, c, v); }));
+  }
+  function urlFicha() {
+    const u = new URL(location.href);
+    if (ficha.p) { u.searchParams.set("p", ficha.p.id); u.searchParams.set("c", ficha.color); }
+    else { u.searchParams.delete("p"); u.searchParams.delete("c"); }
+    history.replaceState(null, "", u);
+  }
+  function abrirProducto(id, color) {
     const p = porId[id];
     if (!p) return;
-    const genero = p.genero === "unisex" ? "men" : p.genero;
-    filtros[genero] = { categoria: "", linea: "", color: "" };
-    pintarCatalogo();
-    const card = document.getElementById(`producto-${genero}-${id}`);
-    if (!card) return;
-    card.scrollIntoView({ behavior: "smooth", block: "center" });
-    card.classList.remove("destacado");
-    void card.offsetWidth;
-    card.classList.add("destacado");
+    ficha.p = p;
+    ficha.color = color && p.colores.includes(color) ? color : p.colores[0];
+    ficha.vista = "frente";
+    ficha.talla = p.tallas.length === 1 ? p.tallas[0] : "";
+    document.getElementById("pm-msg").textContent = "";
+    pintarFicha();
+    urlFicha();
+    const d = document.getElementById("producto-modal");
+    if (!d.open) d.showModal();
+  }
+  function cerrarProducto() {
+    const d = document.getElementById("producto-modal");
+    if (d.open) d.close();
+    ficha.p = null;
+    urlFicha();
+  }
+  function alHacerClicEnFicha(e) {
+    const t = e.target;
+    const c = t.closest("[data-pm-color]");
+    if (c) { ficha.color = c.dataset.pmColor; pintarFicha(); urlFicha(); return; }
+    const v = t.closest("[data-pm-vista]");
+    if (v) { ficha.vista = v.dataset.pmVista; pintarFicha(); return; }
+    const tl = t.closest("[data-pm-talla]");
+    if (tl) { ficha.talla = tl.dataset.pmTalla; document.getElementById("pm-msg").textContent = ""; pintarFicha(); return; }
+    const msg = document.getElementById("pm-msg");
+    if (t.closest("#pm-agregar")) {
+      if (!ficha.talla) { msg.textContent = "Elige una talla primero."; msg.classList.add("error"); return; }
+      agregar(ficha.p.id, ficha.color, ficha.talla);
+      msg.classList.remove("error");
+      msg.innerHTML = `✓ Agregado a tu selección · <button type="button" class="pm-ver-sel" data-pm-ver-seleccion>Ver mi selección</button>`;
+      return;
+    }
+    if (t.closest("[data-pm-ver-seleccion]")) { cerrarProducto(); abrir(); return; }
+    if (t.closest("#pm-compartir")) {
+      const url = location.href;
+      if (navigator.share) navigator.share({ title: `ZEVIX · ${ficha.p.nombre}`, url }).catch(() => {});
+      else navigator.clipboard.writeText(url).then(() => avisar("Enlace copiado"), () => avisar(url));
+      return;
+    }
+    if (t.closest("[data-pm-tallas-guia]")) { document.getElementById("size-guide").showModal(); return; }
+    if (t.closest("[data-pm-cerrar]") || t === e.currentTarget) cerrarProducto();
   }
 
   function alHacerClicEnNavegacion(e) {
@@ -247,6 +305,12 @@
       const c = card.querySelector(".swatch.active").dataset.color;
       const img = card.querySelector("img.prenda");
       if (img) img.src = vistaDe(p, c, vd.dataset.vista);
+      return;
+    }
+
+    if (e.target.closest("[data-abrir-producto]")) {
+      const c = card.querySelector(".swatch.active");
+      abrirProducto(p.id, c && c.dataset.color);
       return;
     }
 
@@ -643,6 +707,7 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     pintarCatalogo();
+    pintarNovedades();
     pintarSeleccion();
     pintarContacto();
 
@@ -661,6 +726,11 @@
     formPago.addEventListener("submit", pagarConTarjeta);
     formPago.pais.addEventListener("change", pintarResumenPago);
     revisarRetornoDePago();
+    const pm = document.getElementById("producto-modal");
+    pm.addEventListener("click", alHacerClicEnFicha);
+    pm.addEventListener("cancel", (e) => { e.preventDefault(); cerrarProducto(); });
+    const qp = new URLSearchParams(location.search);
+    if (qp.get("p") && !qp.get("pago")) abrirProducto(qp.get("p"), qp.get("c"));
     document.getElementById("pedido-form").addEventListener("submit", consultarPedido);
     document.addEventListener("click", (e) => {
       if (e.target.closest("[data-open-pedido]")) { e.preventDefault(); abrirMiPedido(); }
