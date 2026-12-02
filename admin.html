@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>ZEVIX · Pedidos</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body { min-height: 100vh; }
+    .adm { width: min(1100px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 60px; }
+    .adm-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+    .adm-top h1 { font: 900 1.6rem "Montserrat", sans-serif; }
+    .adm-login { max-width: 380px; margin: 12vh auto 0; display: flex; flex-direction: column; gap: 12px; }
+    .adm-resumen { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+    .adm-resumen div { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+    .adm-resumen b { display: block; font: 900 1.4rem "Montserrat", sans-serif; color: var(--lime); }
+    .adm-resumen span { color: var(--muted); font-size: 0.8rem; }
+    .adm-lista { display: flex; flex-direction: column; gap: 12px; }
+    .adm-pedido { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; }
+    .adm-pedido h3 { font: 900 1.05rem "Montserrat", sans-serif; color: var(--lime); }
+    .adm-pedido p, .adm-pedido li { font-size: 0.88rem; color: var(--muted); }
+    .adm-pedido ul { padding-left: 16px; }
+    .adm-pedido strong { color: var(--text); }
+    .adm-form { display: flex; flex-direction: column; gap: 8px; }
+    .adm-form .cart-field { font-size: 0.75rem; }
+    .adm-acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+    .adm-acciones a, .adm-acciones button { font-size: 0.62rem; padding: 10px 14px; cursor: pointer; border: 0; font-family: inherit; }
+    .adm-tag { display: inline-block; font: 800 0.62rem "Montserrat", sans-serif; padding: 3px 8px; border-radius: 999px; background: var(--lime-soft); color: var(--lime); text-transform: uppercase; letter-spacing: 0.08em; margin-left: 6px; }
+    .adm-vacio { color: var(--muted); text-align: center; padding: 40px; border: 1px dashed var(--line); border-radius: 18px; }
+    @media (max-width: 760px) { .adm-pedido { grid-template-columns: 1fr; } .adm-resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  </style>
+</head>
+<body>
+  <main class="adm">
+    <form class="adm-login" id="login">
+      <h1>ZEVIX · Pedidos</h1>
+      <p class="cart-note">Panel interno de la marca.</p>
+      <label class="cart-field">Contraseña<input type="password" id="clave" autocomplete="current-password" required /></label>
+      <p class="card-msg error" id="login-error"></p>
+      <button class="button button-lime cart-send" type="submit">Entrar</button>
+    </form>
+
+    <section id="panel" hidden>
+      <div class="adm-top">
+        <h1>Pedidos ZEVIX</h1>
+        <div class="adm-acciones">
+          <button class="button button-ghost" id="recargar" type="button">Actualizar</button>
+          <button class="button button-ghost" id="salir" type="button">Salir</button>
+        </div>
+      </div>
+      <div class="adm-resumen" id="resumen"></div>
+      <div class="adm-lista" id="lista"></div>
+    </section>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="productos.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

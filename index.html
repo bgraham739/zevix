@@ -40,6 +40,7 @@
         <a href="#women">Mujer</a>
         <a href="#men">Hombre</a>
         <a href="#ayuda">Ayuda</a>
+        <a href="#mi-pedido" data-open-pedido>Mi pedido</a>
         <a href="#contact">Contacto</a>
       </nav>
 
@@ -530,6 +531,7 @@
         <a href="#men">Hombre</a>
         <a href="#ayuda">Ayuda</a>
         <button type="button" class="footer-btn" data-open-sizes>Guía de tallas</button>
+        <button type="button" class="footer-btn" data-open-pedido>Mi pedido</button>
         <a href="#contact">Contacto</a>
       </div>
 
@@ -637,8 +639,23 @@
       <span class="pay-check">✓</span>
       <h3>¡Gracias por tu compra!</h3>
       <p>Recibimos tu pago. Te contactaremos por WhatsApp o correo para coordinar la entrega.</p>
+      <p class="pay-numero" id="pago-numero" hidden></p>
       <button type="button" class="button button-lime" id="pago-gracias-ok">Seguir viendo la tienda</button>
     </div>
+  </dialog>
+  <dialog class="pay-dialog" id="pedido-modal" aria-labelledby="pedido-title">
+    <div class="cart-head">
+      <h2 id="pedido-title">Mi pedido</h2>
+      <button type="button" class="cart-close" data-close-pedido aria-label="Cerrar">×</button>
+    </div>
+    <p class="pay-dialog-sub">Escribe el número de pedido que recibiste al pagar (empieza con ZX-) y el correo que usaste.</p>
+    <form id="pedido-form" class="pay-panel" novalidate>
+      <label class="cart-field">Número de pedido<input name="numero" type="text" placeholder="ZX-XXXXXX-XX" autocomplete="off" required /></label>
+      <label class="cart-field">Correo electrónico<input name="email" type="email" autocomplete="email" required /></label>
+      <p class="card-msg error" id="pedido-error" aria-live="polite"></p>
+      <button type="submit" class="button button-lime cart-send" id="pedido-btn">Ver mi pedido</button>
+    </form>
+    <div id="pedido-resultado" class="pedido-resultado" hidden></div>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

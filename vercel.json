@@ -1,5 +1,5 @@
 {
   "functions": {
-    "api/checkout.js": { "includeFiles": "{productos.js,servidor/**}" }
+    "api/*.js": { "includeFiles": "{productos.js,servidor/**}" }
   }
 }

@@ -14,6 +14,14 @@ function cargarCatalogo() {
 
 const centavos = (n) => Math.round(n * 100);
 
+// Ej.: ZX-7KQ4MD-3H. Sin letras que se confunden al dictar (O/0, I/1).
+function numeroDePedido() {
+  const A = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const b = require("crypto").randomBytes(8);
+  const parte = (desde, n) => Array.from(b.slice(desde, desde + n), (x) => A[x % A.length]).join("");
+  return `ZX-${parte(0, 6)}-${parte(6, 2)}`;
+}
+
 // Dirección a la que Stripe devuelve al cliente: solo sitios de ZEVIX (evita redirecciones a otros sitios)
 const PERMITIDOS = [/^https:\/\/bgraham739\.github\.io\/zevix\/?$/, /^https:\/\/zevix[\w-]*\.vercel\.app\/?$/, /^http:\/\/localhost:\d+\/?$/];
 function retornoSeguro(pedido, porDefecto) {
@@ -84,9 +92,18 @@ function armarSesion(body, origen) {
   P.set("payment_intent_data[shipping][address][state]", e.provincia.trim());
   if (e.postal) P.set("payment_intent_data[shipping][address][postal_code]", e.postal.trim());
   P.set("payment_intent_data[shipping][address][country]", e.pais);
-  P.set("payment_intent_data[description]", "Pedido tienda ZEVIX");
-  P.set("metadata[pedido]", lineas.map((l) => `${l.cant}x ${l.p.id} ${l.colorId} ${l.talla}`).join(", ").slice(0, 490));
+  // Número de pedido ZEVIX (lo ve el cliente y sirve para consultar "Mi pedido")
+  const numero = numeroDePedido();
+  const resumen = lineas.map((l) => `${l.cant}x ${l.p.id} ${l.colorId} ${l.talla}`).join(", ").slice(0, 490);
+  P.set("payment_intent_data[description]", `Pedido ${numero} — tienda ZEVIX`);
+  P.set("payment_intent_data[receipt_email]", String(e.email).trim()); // recibo automático (con claves reales)
+  P.set("payment_intent_data[metadata][numero]", numero);
+  P.set("payment_intent_data[metadata][estado]", "pagado");
+  P.set("payment_intent_data[metadata][pedido]", resumen);
+  P.set("metadata[numero]", numero);
+  P.set("metadata[pedido]", resumen);
   P.set("metadata[telefono]", e.telefono.trim().slice(0, 40));
+  P.numero = numero;
   return P;
 }
 
@@ -99,7 +116,7 @@ async function crearSesion(body, origenPorDefecto, claveSecreta) {
   });
   const j = await r.json();
   if (!r.ok) throw new Error((j.error && j.error.message) || "Stripe rechazó la solicitud.");
-  return j.client_secret ? { clientSecret: j.client_secret } : { url: j.url };
+  return j.client_secret ? { clientSecret: j.client_secret, numero: params.numero } : { url: j.url, numero: params.numero };
 }
 
 module.exports = { armarSesion, crearSesion, retornoSeguro };

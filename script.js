@@ -441,7 +441,7 @@
       });
       const res = await r.json().catch(() => ({}));
       if (r.ok && res.clientSecret) {
-        await abrirPagoIntegrado(res.clientSecret);
+        await abrirPagoIntegrado(res.clientSecret, res.numero);
         btn.disabled = false;
         btn.textContent = "Pagar con tarjeta";
         return;
@@ -479,7 +479,7 @@
     const modal = document.getElementById("pago-modal");
     if (modal.open) modal.close();
   }
-  async function abrirPagoIntegrado(clientSecret) {
+  async function abrirPagoIntegrado(clientSecret, numero) {
     const modal = document.getElementById("pago-modal");
     const cont = document.getElementById("stripe-checkout");
     cont.hidden = false;
@@ -499,9 +499,64 @@
         if (checkoutActivo) { checkoutActivo.destroy(); checkoutActivo = null; }
         cont.hidden = true;
         document.getElementById("pago-gracias").hidden = false;
+        const num = document.getElementById("pago-numero");
+        if (numero) {
+          num.innerHTML = `Tu número de pedido: <strong>${escapar(numero)}</strong><br><small>Guárdalo para consultar tu pedido en “Mi pedido”.</small>`;
+          num.hidden = false;
+        }
       },
     });
     checkoutActivo.mount("#stripe-checkout");
+  }
+
+  // ---------- Mi pedido ----------
+  const apiBase = () => (CONFIG.pagoEndpoint || "api/checkout").replace(/checkout$/, "");
+  const PASOS = ["pagado", "preparando", "enviado", "entregado"];
+  const NOMBRE_PASO = { pagado: "Pagado", preparando: "Preparando", enviado: "Enviado", entregado: "Entregado" };
+
+  function pintarPedido(p) {
+    const actual = PASOS.indexOf(p.estado);
+    const linea = p.estado === "cancelado"
+      ? `<p class="pedido-cancelado">Este pedido fue cancelado. Escríbenos si tienes dudas.</p>`
+      : `<ol class="pedido-pasos">${PASOS.map((e, i) => `<li class="${i <= actual ? "hecho" : ""}${i === actual ? " actual" : ""}"><span></span>${NOMBRE_PASO[e]}</li>`).join("")}</ol>`;
+    const rastreo = p.rastreo
+      ? `<div class="pedido-rastreo"><b>Rastreo:</b> ${escapar(p.transportista || "Transportista")} · <code>${escapar(p.rastreo)}</code></div>`
+      : p.estado === "enviado" ? `<div class="pedido-rastreo">Tu número de rastreo llegará pronto.</div>` : "";
+    return `
+      <div class="pedido-head"><strong>${escapar(p.numero)}</strong><span>${new Date(p.fecha).toLocaleDateString("es-DO", { day: "numeric", month: "long", year: "numeric" })}</span></div>
+      <p class="pedido-estado">${escapar(p.estadoTexto)}</p>
+      ${linea}${rastreo}
+      <ul class="pedido-prendas">${p.prendas.map((x) => `<li><span>${x.cantidad} × ${escapar(x.nombre)}</span><span>${dinero(x.total)}</span></li>`).join("")}
+        <li><span>Envío</span><span>${p.envio ? dinero(p.envio) : "Gratis"}</span></li>
+        <li class="pedido-total"><span>Total</span><span>${dinero(p.total)}</span></li></ul>
+      <p class="pedido-dir"><b>Se envía a:</b> ${escapar(p.cliente.nombre)} — ${escapar(p.direccion)}</p>
+      ${p.prueba ? `<p class="pedido-prueba">Pedido de prueba (no se cobró dinero real).</p>` : ""}
+      <button type="button" class="button button-ghost" id="pedido-otro">Consultar otro pedido</button>`;
+  }
+
+  async function consultarPedido(e) {
+    e.preventDefault();
+    const f = e.target, err = document.getElementById("pedido-error"), btn = document.getElementById("pedido-btn");
+    err.textContent = "";
+    if (!f.numero.value.trim() || !f.email.value.trim()) { err.textContent = "Escribe tu número de pedido y tu correo."; return; }
+    btn.disabled = true; btn.textContent = "Buscando…";
+    try {
+      const r = await fetch(apiBase() + "pedido", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ numero: f.numero.value, email: f.email.value }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "No pudimos consultar el pedido.");
+      const res = document.getElementById("pedido-resultado");
+      res.innerHTML = pintarPedido(j);
+      res.hidden = false; f.hidden = true;
+    } catch (x) {
+      err.textContent = x.message.includes("fetch") ? "No pudimos conectar. Intenta de nuevo." : x.message;
+    }
+    btn.disabled = false; btn.textContent = "Ver mi pedido";
+  }
+  function abrirMiPedido() {
+    document.getElementById("pedido-form").hidden = false;
+    document.getElementById("pedido-resultado").hidden = true;
+    document.getElementById("pedido-modal").showModal();
   }
 
   // Vuelta desde Stripe: ?pago=ok o ?pago=cancelado
@@ -591,6 +646,13 @@
     formPago.addEventListener("submit", pagarConTarjeta);
     formPago.pais.addEventListener("change", pintarResumenPago);
     revisarRetornoDePago();
+    document.getElementById("pedido-form").addEventListener("submit", consultarPedido);
+    document.addEventListener("click", (e) => {
+      if (e.target.closest("[data-open-pedido]")) { e.preventDefault(); abrirMiPedido(); }
+      if (e.target.closest("[data-close-pedido]")) document.getElementById("pedido-modal").close();
+      if (e.target.closest("#pedido-otro")) abrirMiPedido();
+    });
+    if (location.hash === "#mi-pedido") abrirMiPedido();
     document.getElementById("pago-modal-cerrar").addEventListener("click", cerrarPagoIntegrado);
     document.getElementById("pago-modal").addEventListener("cancel", (e) => { e.preventDefault(); cerrarPagoIntegrado(); });
     document.getElementById("pago-gracias-ok").addEventListener("click", () => { cerrarPagoIntegrado(); cerrar(); });

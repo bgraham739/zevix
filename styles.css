@@ -1203,3 +1203,32 @@ section[id] { scroll-margin-top: 90px; }
 .pay-gracias h3 { font: 800 1.3rem "Montserrat", sans-serif; }
 .pay-gracias p { color: var(--muted); }
 .pay-gracias .button { border: 0; cursor: pointer; font: inherit; }
+
+/* Mi pedido */
+.pay-numero { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+.pay-numero strong { color: var(--lime); font-family: "Montserrat", sans-serif; letter-spacing: 0.04em; }
+.pay-numero small { color: var(--muted); }
+.pedido-resultado { display: flex; flex-direction: column; gap: 14px; }
+.pedido-resultado[hidden] { display: none; }
+.pedido-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.pedido-head strong { font: 900 1.1rem "Montserrat", sans-serif; color: var(--lime); letter-spacing: 0.04em; }
+.pedido-head span, .pedido-dir, .pedido-prueba { color: var(--muted); font-size: 0.85rem; }
+.pedido-estado { font: 800 1.2rem "Montserrat", sans-serif; }
+.pedido-pasos { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 0; }
+.pedido-pasos li { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 0.72rem; color: var(--muted); text-align: center; position: relative; }
+.pedido-pasos li span { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.25); background: var(--bg-soft); z-index: 1; }
+.pedido-pasos li::before { content: ""; position: absolute; top: 8px; left: -50%; width: 100%; height: 2px; background: rgba(255,255,255,0.15); }
+.pedido-pasos li:first-child::before { display: none; }
+.pedido-pasos li.hecho { color: var(--text); }
+.pedido-pasos li.hecho span { background: var(--lime); border-color: var(--lime); }
+.pedido-pasos li.hecho::before { background: var(--lime); }
+.pedido-pasos li.actual span { box-shadow: 0 0 0 4px rgba(198,255,0,0.25); }
+.pedido-rastreo { background: var(--panel); border: 1px solid var(--lime); border-radius: 12px; padding: 10px 14px; font-size: 0.9rem; }
+.pedido-rastreo code { color: var(--lime); }
+.pedido-prendas { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 0.88rem; }
+.pedido-prendas li { display: flex; justify-content: space-between; gap: 10px; }
+.pedido-total { border-top: 1px solid var(--line); padding-top: 6px; font-weight: 800; }
+.pedido-cancelado { color: #ff8a7a; }
+#pedido-otro { cursor: pointer; font: inherit; }
+.pay-numero strong, .pedido-head strong { white-space: nowrap; }
+.pedido-prendas li span:last-child { white-space: nowrap; }
