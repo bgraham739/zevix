@@ -437,9 +437,15 @@
       const r = await fetch(CONFIG.pagoEndpoint || "api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: seleccion, envio: datos, retorno: location.href.split(/[?#]/)[0] }),
+        body: JSON.stringify({ items: seleccion, envio: datos, retorno: location.href.split(/[?#]/)[0], modo: CONFIG.stripePublicKey ? "integrado" : "pagina" }),
       });
       const res = await r.json().catch(() => ({}));
+      if (r.ok && res.clientSecret) {
+        await abrirPagoIntegrado(res.clientSecret);
+        btn.disabled = false;
+        btn.textContent = "Pagar con tarjeta";
+        return;
+      }
       if (r.ok && res.url) {
         window.location.href = res.url; // página segura de Stripe
         return;
@@ -453,6 +459,49 @@
     }
     btn.disabled = false;
     btn.textContent = "Pagar con tarjeta";
+  }
+
+  // Pago integrado: el formulario de Stripe dentro de una ventana de ZEVIX
+  let stripeJs = null;
+  let checkoutActivo = null;
+  function cargarStripeJs() {
+    if (window.Stripe) return Promise.resolve();
+    return new Promise((ok, mal) => {
+      const sc = document.createElement("script");
+      sc.src = "https://js.stripe.com/v3/";
+      sc.onload = ok;
+      sc.onerror = () => mal(new Error("No se pudo cargar Stripe."));
+      document.head.appendChild(sc);
+    });
+  }
+  function cerrarPagoIntegrado() {
+    if (checkoutActivo) { checkoutActivo.destroy(); checkoutActivo = null; }
+    const modal = document.getElementById("pago-modal");
+    if (modal.open) modal.close();
+  }
+  async function abrirPagoIntegrado(clientSecret) {
+    const modal = document.getElementById("pago-modal");
+    const cont = document.getElementById("stripe-checkout");
+    cont.hidden = false;
+    cont.innerHTML = '<p class="pay-loading">Cargando el pago seguro…</p>';
+    document.getElementById("pago-gracias").hidden = true;
+    modal.showModal();
+    await cargarStripeJs();
+    stripeJs = stripeJs || window.Stripe(CONFIG.stripePublicKey, { locale: "es" });
+    if (checkoutActivo) checkoutActivo.destroy();
+    cont.innerHTML = "";
+    checkoutActivo = await stripeJs.initEmbeddedCheckout({
+      fetchClientSecret: async () => clientSecret,
+      onComplete: () => {
+        seleccion = [];
+        guardar();
+        pintarSeleccion();
+        if (checkoutActivo) { checkoutActivo.destroy(); checkoutActivo = null; }
+        cont.hidden = true;
+        document.getElementById("pago-gracias").hidden = false;
+      },
+    });
+    checkoutActivo.mount("#stripe-checkout");
   }
 
   // Vuelta desde Stripe: ?pago=ok o ?pago=cancelado
@@ -542,6 +591,9 @@
     formPago.addEventListener("submit", pagarConTarjeta);
     formPago.pais.addEventListener("change", pintarResumenPago);
     revisarRetornoDePago();
+    document.getElementById("pago-modal-cerrar").addEventListener("click", cerrarPagoIntegrado);
+    document.getElementById("pago-modal").addEventListener("cancel", (e) => { e.preventDefault(); cerrarPagoIntegrado(); });
+    document.getElementById("pago-gracias-ok").addEventListener("click", () => { cerrarPagoIntegrado(); cerrar(); });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !document.getElementById("cart").hidden) cerrar();
     });

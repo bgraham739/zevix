@@ -52,8 +52,14 @@ function armarSesion(body, origen) {
   const P = new URLSearchParams();
   P.set("mode", "payment");
   P.set("locale", "es");
-  P.set("success_url", `${origen}/?pago=ok&sesion={CHECKOUT_SESSION_ID}`);
-  P.set("cancel_url", `${origen}/?pago=cancelado`);
+  if (body && body.modo === "integrado") {
+    // Pago dentro de la tienda: el formulario de Stripe se muestra en una ventana de ZEVIX
+    P.set("ui_mode", "embedded_page");
+    P.set("redirect_on_completion", "never");
+  } else {
+    P.set("success_url", `${origen}/?pago=ok&sesion={CHECKOUT_SESSION_ID}`);
+    P.set("cancel_url", `${origen}/?pago=cancelado`);
+  }
   P.set("customer_email", String(e.email).trim());
   lineas.forEach((l, n) => {
     P.set(`line_items[${n}][quantity]`, l.cant);
@@ -93,7 +99,7 @@ async function crearSesion(body, origenPorDefecto, claveSecreta) {
   });
   const j = await r.json();
   if (!r.ok) throw new Error((j.error && j.error.message) || "Stripe rechazó la solicitud.");
-  return j.url;
+  return j.client_secret ? { clientSecret: j.client_secret } : { url: j.url };
 }
 
 module.exports = { armarSesion, crearSesion, retornoSeguro };

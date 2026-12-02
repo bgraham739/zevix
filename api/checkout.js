@@ -23,8 +23,7 @@ module.exports = async (req, res) => {
 
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
-    const url = await crearSesion(body, "https://bgraham739.github.io/zevix", clave);
-    res.status(200).json({ url });
+    res.status(200).json(await crearSesion(body, "https://bgraham739.github.io/zevix", clave));
   } catch (e) {
     res.status(400).json({ error: e.message });
   }

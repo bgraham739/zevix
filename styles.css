@@ -1186,3 +1186,20 @@ section[id] { scroll-margin-top: 90px; }
 .pay-sum small { color: var(--muted); }
 .cart-send:disabled { opacity: 0.6; cursor: wait; }
 @media (max-width: 420px) { .cart-row { grid-template-columns: 1fr; } }
+
+/* Ventana de pago integrado */
+.pay-dialog {
+  margin: auto; width: min(560px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow-y: auto;
+  background: var(--bg-soft); color: var(--text); border: 1px solid var(--line); border-radius: 22px; padding: 20px;
+}
+.pay-dialog::backdrop { background: rgba(0,0,0,0.7); }
+.pay-dialog-sub { color: var(--muted); font-size: 0.82rem; margin: 6px 0 14px; }
+.stripe-checkout { background: #fff; border-radius: 14px; min-height: 200px; padding: 4px; }
+.stripe-checkout[hidden] { display: none; }
+.pay-loading { color: #333; text-align: center; padding: 60px 10px; }
+.pay-gracias { text-align: center; padding: 30px 10px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.pay-gracias[hidden] { display: none; }
+.pay-check { width: 56px; height: 56px; border-radius: 50%; background: var(--lime); color: #000; font-size: 1.8rem; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+.pay-gracias h3 { font: 800 1.3rem "Montserrat", sans-serif; }
+.pay-gracias p { color: var(--muted); }
+.pay-gracias .button { border: 0; cursor: pointer; font: inherit; }

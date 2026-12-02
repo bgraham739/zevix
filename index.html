@@ -626,6 +626,20 @@
     </table>
     <p class="cart-note">Medidas del cuerpo, de referencia. Entre dos tallas, elige la mayor si prefieres más soltura. Gorra: talla única ajustable.</p>
   </dialog>
+  <dialog class="pay-dialog" id="pago-modal" aria-labelledby="pago-modal-title">
+    <div class="cart-head">
+      <h2 id="pago-modal-title">Pago seguro</h2>
+      <button type="button" class="cart-close" id="pago-modal-cerrar" aria-label="Cerrar">×</button>
+    </div>
+    <p class="pay-dialog-sub">Tus datos de tarjeta los procesa Stripe. ZEVIX no los ve ni los guarda.</p>
+    <div id="stripe-checkout" class="stripe-checkout"><p class="pay-loading">Cargando el pago seguro…</p></div>
+    <div class="pay-gracias" id="pago-gracias" hidden>
+      <span class="pay-check">✓</span>
+      <h3>¡Gracias por tu compra!</h3>
+      <p>Recibimos tu pago. Te contactaremos por WhatsApp o correo para coordinar la entrega.</p>
+      <button type="button" class="button button-lime" id="pago-gracias-ok">Seguir viendo la tienda</button>
+    </div>
+  </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="fichas.js"></script>

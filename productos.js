@@ -21,6 +21,9 @@ window.ZEVIX_CONFIG = {
   moneda: "US$",
   // Dirección del servidor de pago con tarjeta (Stripe). Vacío = misma web ("api/checkout").
   pagoEndpoint: "https://zevix-six.vercel.app/api/checkout",
+  // Clave PUBLICABLE de Stripe (pk_...). No es secreta. Con ella el pago se hace dentro de la tienda;
+  // si queda vacía, el cliente paga en la página de Stripe y vuelve.
+  stripePublicKey: "pk_test_51UhnCH6JcjCAWcTkzGSDedgmRMOw9WN4Bnok8byzg3PGa4QUNZTws5lErrbghVI6C0ub4VbG8IZPXSR56vgV8NXp00VeQ08mRu", // prueba
 };
 
 /*
