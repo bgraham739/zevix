@@ -87,6 +87,7 @@ window.ZEVIX_CATEGORIAS = {
 window.ZEVIX_LINEAS = ["CORE", "FORCE", "FLEX", "RUN", "PRO"];
 
 // colorFoto = color en que aparece la prenda en su foto (se muestra seleccionado primero)
+// vistas = fotos extra de la misma prenda (img/vistas/ID_COLOR_vista.jpg), además de la de frente
 // Nombres, telas, peso (GSM), fit y características: del documento técnico RFQ Cápsula 01.
 // "Lanzamiento" = las 4 piezas clave del dosier (playera, shorts, hoodie y gorra).
 window.ZEVIX_PRODUCTOS = [
@@ -131,7 +132,7 @@ window.ZEVIX_PRODUCTOS = [
     descripcion: "Chaqueta ligera de cuello alto con cierre frontal." },
   { id: "W09", oculto: true, genero: "women", categoria: "bottoms", nombre: "Performance Sweatpant", linea: "CORE", precio: 34.99, mercado: 50, colorFoto: "BLACK",
     descripcion: "Relaxed y cómodo para antes y después de entrenar." },
-  { id: "W10", genero: "women", categoria: "sets", ajustada: true, nombre: "Flex Cutout Set", linea: "FLEX", precio: 84.99, mercado: 100, colorFoto: "LIME",
+  { id: "W10", genero: "women", categoria: "sets", ajustada: true, vistas: ["lado", "espalda"], nombre: "Flex Cutout Set", linea: "FLEX", precio: 84.99, mercado: 100, colorFoto: "LIME",
     descripcion: "Top manga larga con cutout frontal + legging. Un set completo." },
 
   // ---------- NUEVAS DEL DOSIER (fotos de las publicaciones de Instagram) ----------

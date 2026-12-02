@@ -1232,3 +1232,8 @@ section[id] { scroll-margin-top: 90px; }
 #pedido-otro { cursor: pointer; font: inherit; }
 .pay-numero strong, .pedido-head strong { white-space: nowrap; }
 .pedido-prendas li span:last-child { white-space: nowrap; }
+
+/* Vistas extra de una prenda (frente / lado / espalda) */
+.vistas { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 8px; padding: 6px 10px; border-radius: 999px; background: rgba(0,0,0,0.55); }
+.vista-dot { width: 10px; height: 10px; border-radius: 50%; border: 0; background: rgba(255,255,255,0.45); cursor: pointer; padding: 0; }
+.vista-dot.activa { background: var(--lime); }

@@ -189,3 +189,13 @@ a { color: inherit; text-decoration: none; }
   .sr-model { height: calc(100dvh - 118px - 350px); margin-bottom: 340px; }
   .sr-msg { bottom: 340px; }
 }
+/* Vistas (frente / lado / espalda) */
+.sr-vistas { display: flex; gap: 4px; margin-top: 8px; }
+.sr-vistas[hidden] { display: none; }
+.sr-vista { padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2); font-size: 0.7rem; font-weight: 700; color: var(--muted); }
+.sr-vista.activo { background: var(--ink); color: #0b0b0a; border-color: var(--ink); }
+/* Fundido también arriba (fotos nuevas con fondo gris) */
+.sr-look {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14%, #000 86%, transparent 100%), linear-gradient(180deg, transparent 0, #000 9%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 14%, #000 86%, transparent 100%), linear-gradient(180deg, transparent 0, #000 9%, #000 88%, transparent 100%);
+}

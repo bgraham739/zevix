@@ -14,6 +14,9 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const dinero = (n) => `US$ ${n.toFixed(2)}`;
   const fotoDe = (p, c) => "../" + (!c || c === p.colorFoto ? p.foto : `img/colores/${p.id}_${c}.jpg`);
+  const vistaDe = (p, c, v) => (!v || v === "frente" ? fotoDe(p, c) : `../img/vistas/${p.id}_${c || p.colorFoto}_${v}.jpg`);
+  const NOMBRE_VISTA = { frente: "Frente", lado: "Lado", espalda: "Espalda" };
+  let vista = "frente";
   const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "null") ?? d; } catch (e) { return d; } };
   const escribir = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } };
 
@@ -108,10 +111,12 @@
     idx = (i + lista.length) % lista.length;
     if (previo && previo.p.id !== actual().id) anterior = previo;
     talla = actual().tallas.length === 1 ? actual().tallas[0] : "";
+    vista = "frente";
     colocar();
     pintarDock();
     mostrarLook(fotoDe(actual(), colorActual()), instantaneo);
     actual().colores.forEach((c) => precargar(fotoDe(actual(), c))); // colores listos al instante
+    (actual().vistas || []).forEach((v) => precargar(vistaDe(actual(), colorActual(), v)));
     if (comparando) pintarComparar();
     actualizarUrl();
   }
@@ -126,6 +131,9 @@
     $("dock-color").textContent = COLORES[c].nombre;
     $("dock-swatches").innerHTML = p.colores.map((x) =>
       `<button type="button" class="sr-sw${x === c ? " activo" : ""}" style="--c:${COLORES[x].hex}" data-color="${x}" title="${esc(COLORES[x].nombre)}" aria-label="Color ${esc(COLORES[x].nombre)}" aria-pressed="${x === c}"></button>`).join("");
+    $("dock-vistas").innerHTML = p.vistas ? ["frente", ...p.vistas].map((v) =>
+      `<button type="button" class="sr-vista${v === vista ? " activo" : ""}" data-vista="${v}" aria-pressed="${v === vista}">${NOMBRE_VISTA[v] || v}</button>`).join("") : "";
+    $("dock-vistas").hidden = !p.vistas;
     $("dock-sizes").innerHTML = p.tallas.map((t) =>
       `<button type="button" class="sr-size${t === talla ? " activo" : ""}" data-talla="${esc(t)}" aria-pressed="${t === talla}">${esc(t)}</button>`).join("");
     $("dock-price").textContent = dinero(p.precio);
@@ -137,7 +145,8 @@
     anterior = { p, c: colorActual() };
     colorDe[p.id] = c;
     pintarDock();
-    mostrarLook(fotoDe(p, c));
+    mostrarLook(vistaDe(p, c, vista));
+    (p.vistas || []).forEach((v) => precargar(vistaDe(p, c, v)));
     const card = document.querySelector(`.sr-card[data-i="${idx}"] img`);
     if (card) card.src = fotoDe(p, c);
     if (comparando) pintarComparar();
@@ -231,6 +240,13 @@
     $("prev").addEventListener("click", () => irA(idx - 1));
     $("next").addEventListener("click", () => irA(idx + 1));
     $("dock-swatches").addEventListener("click", (e) => { const b = e.target.closest("[data-color]"); if (b) elegirColor(b.dataset.color); });
+    $("dock-vistas").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-vista]");
+      if (!b) return;
+      vista = b.dataset.vista;
+      pintarDock();
+      mostrarLook(vistaDe(actual(), colorActual(), vista));
+    });
     $("dock-sizes").addEventListener("click", (e) => { const b = e.target.closest("[data-talla]"); if (b) { talla = b.dataset.talla; pintarDock(); } });
     $("add").addEventListener("click", agregar);
     document.querySelector(".sr-rail").addEventListener("click", (e) => { const b = e.target.closest("[data-accion]"); if (b) accion(b.dataset.accion); });

@@ -9,6 +9,9 @@
   const dinero = (n) => `${CONFIG.moneda || "US$"} ${n.toFixed(2)}`;
   // Foto de la prenda en el color pedido (img/colores/ID_COLOR.jpg); la original si es el color de la foto
   const fotoDe = (p, color) => (!color || color === p.colorFoto ? p.foto : `img/colores/${p.id}_${color}.jpg`);
+  // Vistas extra (lado, espalda…) de la misma prenda en el color elegido
+  const vistaDe = (p, color, v) => (!v || v === "frente" ? fotoDe(p, color) : `img/vistas/${p.id}_${color || p.colorFoto}_${v}.jpg`);
+  const NOMBRE_VISTA = { frente: "Frente", lado: "Lado", espalda: "Espalda" };
   const foto = (p, clase, color) =>
     p.foto
       ? `<img class="${clase}" src="${fotoDe(p, color)}" alt="${escapar(p.nombre)}${color ? " color " + COLORES[color].nombre : ""}" loading="lazy" />`
@@ -64,6 +67,8 @@
       <article class="catalog-card shop-card" data-id="${p.id}" id="producto-${genero}-${p.id}">
         <div class="catalog-image shop-image">
           ${foto(p, "prenda", color)}
+          ${p.vistas ? `<div class="vistas" role="group" aria-label="Vistas">${["frente", ...p.vistas].map((v, i) =>
+            `<button type="button" class="vista-dot${i ? "" : " activa"}" data-vista="${v}" aria-label="Ver ${NOMBRE_VISTA[v] || v}" aria-pressed="${!i}"></button>`).join("")}</div>` : ""}
         </div>
         <div class="catalog-body">
           <div class="catalog-topline">
@@ -221,6 +226,7 @@
       });
       const c = sw.dataset.color;
       card.querySelector(".color-name").textContent = COLORES[c].nombre;
+      card.querySelectorAll(".vista-dot").forEach((d, i) => { d.classList.toggle("activa", !i); d.setAttribute("aria-pressed", !i); });
       const img = card.querySelector("img.prenda");
       if (img) {
         img.classList.add("cambiando");
@@ -232,6 +238,15 @@
         };
         nueva.src = fotoDe(p, c);
       }
+      return;
+    }
+
+    const vd = e.target.closest(".vista-dot");
+    if (vd) {
+      card.querySelectorAll(".vista-dot").forEach((d) => { d.classList.toggle("activa", d === vd); d.setAttribute("aria-pressed", d === vd); });
+      const c = card.querySelector(".swatch.active").dataset.color;
+      const img = card.querySelector("img.prenda");
+      if (img) img.src = vistaDe(p, c, vd.dataset.vista);
       return;
     }
 
