@@ -32,13 +32,41 @@ window.ZEVIX_CONFIG = {
   El servidor de pago usa esta misma tabla, así que el cliente no puede cambiar el precio.
 */
 window.ZEVIX_ENVIOS = [
-  { id: "DO", nombre: "República Dominicana", costo: 5, gratisDesde: 60, dias: "2–4 días hábiles", paises: { DO: "República Dominicana" } },
-  { id: "US", nombre: "Estados Unidos y Puerto Rico", costo: 8, gratisDesde: 90, dias: "4–7 días hábiles", paises: { US: "Estados Unidos", PR: "Puerto Rico" } },
+  // RD: gratis en Santo Domingo y Distrito Nacional; resto del país RD$300 (se cobra en US$ con tasaDOP).
+  { id: "DO", nombre: "República Dominicana", costo: 5, costoPesos: 300, tasaDOP: 60, gratisEn: ["Distrito Nacional", "Santo Domingo"],
+    gratisDesde: null, dias: "2–4 días hábiles", paises: { DO: "República Dominicana" } },
+  // EE.UU.: US$5 fijo, con dirección exacta (calle y número, ciudad, estado y ZIP).
+  { id: "US", nombre: "Estados Unidos y Puerto Rico", costo: 5, gratisDesde: null, direccionExacta: true, dias: "4–7 días hábiles", paises: { US: "Estados Unidos", PR: "Puerto Rico" } },
   { id: "LATAM", nombre: "Latinoamérica", costo: 18, gratisDesde: null, dias: "7–12 días hábiles",
     paises: { MX: "México", CO: "Colombia", PA: "Panamá", CR: "Costa Rica", GT: "Guatemala", SV: "El Salvador", HN: "Honduras",
               CL: "Chile", PE: "Perú", EC: "Ecuador", AR: "Argentina", UY: "Uruguay" } },
   { id: "INT", nombre: "Canadá y España", costo: 25, gratisDesde: null, dias: "8–15 días hábiles", paises: { CA: "Canadá", ES: "España" } },
 ];
+
+window.ZEVIX_PROVINCIAS_DO = ["Distrito Nacional", "Santo Domingo", "Azua", "Bahoruco", "Barahona", "Dajabón", "Duarte", "El Seibo",
+  "Elías Piña", "Espaillat", "Hato Mayor", "Hermanas Mirabal", "Independencia", "La Altagracia", "La Romana", "La Vega",
+  "María Trinidad Sánchez", "Monseñor Nouel", "Monte Cristi", "Monte Plata", "Pedernales", "Peravia", "Puerto Plata", "Samaná",
+  "San Cristóbal", "San José de Ocoa", "San Juan", "San Pedro de Macorís", "Sánchez Ramírez", "Santiago", "Santiago Rodríguez", "Valverde"];
+
+window.ZEVIX_ESTADOS_US = { AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California", CO: "Colorado", CT: "Connecticut",
+  DE: "Delaware", DC: "District of Columbia", FL: "Florida", GA: "Georgia", HI: "Hawaii", ID: "Idaho", IL: "Illinois", IN: "Indiana",
+  IA: "Iowa", KS: "Kansas", KY: "Kentucky", LA: "Louisiana", ME: "Maine", MD: "Maryland", MA: "Massachusetts", MI: "Michigan",
+  MN: "Minnesota", MS: "Mississippi", MO: "Missouri", MT: "Montana", NE: "Nebraska", NV: "Nevada", NH: "New Hampshire", NJ: "New Jersey",
+  NM: "New Mexico", NY: "New York", NC: "North Carolina", ND: "North Dakota", OH: "Ohio", OK: "Oklahoma", OR: "Oregon", PA: "Pennsylvania",
+  RI: "Rhode Island", SC: "South Carolina", SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont", VA: "Virginia",
+  WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming" };
+
+// Costo de envío en US$ (lo usan la tienda y el servidor de pago). null = falta dato o no enviamos ahí.
+window.ZEVIX_COSTO_ENVIO = function (pais, provincia, subtotal) {
+  const z = window.ZEVIX_ENVIOS.find((x) => x.paises[pais]);
+  if (!z) return null;
+  if (z.gratisEn) {
+    if (!provincia) return null;
+    if (z.gratisEn.includes(provincia)) return 0;
+    return Math.round((z.costoPesos / z.tasaDOP) * 100) / 100;
+  }
+  return z.gratisDesde != null && subtotal >= z.gratisDesde ? 0 : z.costo;
+};
 
 window.ZEVIX_COLORES = {
   BLACK: { nombre: "Negro", hex: "#161616" },

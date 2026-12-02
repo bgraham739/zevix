@@ -5,6 +5,7 @@
   const PRODUCTOS = window.ZEVIX_PRODUCTOS || [];
   const CLAVE = "zevix-seleccion";
 
+  const t = window.ZEVIX_T || ((x) => x);
   const porId = Object.fromEntries(PRODUCTOS.map((p) => [p.id, p]));
   const dinero = (n) => `${CONFIG.moneda || "US$"} ${n.toFixed(2)}`;
   // Foto de la prenda en el color pedido (img/colores/ID_COLOR.jpg); la original si es el color de la foto
@@ -212,30 +213,30 @@
     urlFicha();
   }
   function alHacerClicEnFicha(e) {
-    const t = e.target;
-    const c = t.closest("[data-pm-color]");
+    const el = e.target;
+    const c = el.closest("[data-pm-color]");
     if (c) { ficha.color = c.dataset.pmColor; pintarFicha(); urlFicha(); return; }
-    const v = t.closest("[data-pm-vista]");
+    const v = el.closest("[data-pm-vista]");
     if (v) { ficha.vista = v.dataset.pmVista; pintarFicha(); return; }
-    const tl = t.closest("[data-pm-talla]");
+    const tl = el.closest("[data-pm-talla]");
     if (tl) { ficha.talla = tl.dataset.pmTalla; document.getElementById("pm-msg").textContent = ""; pintarFicha(); return; }
     const msg = document.getElementById("pm-msg");
-    if (t.closest("#pm-agregar")) {
+    if (el.closest("#pm-agregar")) {
       if (!ficha.talla) { msg.textContent = "Elige una talla primero."; msg.classList.add("error"); return; }
       agregar(ficha.p.id, ficha.color, ficha.talla);
       msg.classList.remove("error");
       msg.innerHTML = `✓ Agregado a tu selección · <button type="button" class="pm-ver-sel" data-pm-ver-seleccion>Ver mi selección</button>`;
       return;
     }
-    if (t.closest("[data-pm-ver-seleccion]")) { cerrarProducto(); abrir(); return; }
-    if (t.closest("#pm-compartir")) {
+    if (el.closest("[data-pm-ver-seleccion]")) { cerrarProducto(); abrir(); return; }
+    if (el.closest("#pm-compartir")) {
       const url = location.href;
       if (navigator.share) navigator.share({ title: `ZEVIX · ${ficha.p.nombre}`, url }).catch(() => {});
       else navigator.clipboard.writeText(url).then(() => avisar("Enlace copiado"), () => avisar(url));
       return;
     }
-    if (t.closest("[data-pm-tallas-guia]")) { document.getElementById("size-guide").showModal(); return; }
-    if (t.closest("[data-pm-cerrar]") || t === e.currentTarget) cerrarProducto();
+    if (el.closest("[data-pm-tallas-guia]")) { document.getElementById("size-guide").showModal(); return; }
+    if (el.closest("[data-pm-cerrar]") || el === e.currentTarget) cerrarProducto();
   }
 
   function alHacerClicEnNavegacion(e) {
@@ -443,10 +444,47 @@
   // ---------- Pago con tarjeta (Stripe) ----------
   const ENVIOS = window.ZEVIX_ENVIOS || [];
   const zonaDe = (pais) => ENVIOS.find((z) => z.paises[pais]);
-  function costoEnvio(pais, subtotal) {
-    const z = zonaDe(pais);
-    if (!z) return null;
-    return z.gratisDesde != null && subtotal >= z.gratisDesde ? 0 : z.costo;
+  const costoEnvio = (pais, provincia, subtotal) => window.ZEVIX_COSTO_ENVIO(pais, provincia, subtotal);
+  const PROVINCIAS_DO = window.ZEVIX_PROVINCIAS_DO || [];
+  const ESTADOS_US = window.ZEVIX_ESTADOS_US || {};
+
+  // Cambia los campos de dirección según el país (RD: provincias; EE.UU.: dirección exacta con estado y ZIP)
+  function ajustarDireccion() {
+    const form = document.getElementById("pago-tarjeta");
+    const pais = form.pais.value;
+    const campo = document.getElementById("campo-provincia");
+    const actual = form.provincia;
+    const previo = actual.value;
+    const usa = pais === "US" || pais === "PR";
+    const lbl = (id, txt) => { document.getElementById(id).textContent = t(txt); };
+    lbl("lbl-linea1", usa ? "Dirección exacta (número y calle) *" : pais === "DO" ? "Calle, número y edificio *" : "Dirección (calle, número, edificio) *");
+    lbl("lbl-linea2", usa ? "Apto, suite o unidad" : pais === "DO" ? "Sector y referencia" : "Apartamento, sector o referencia");
+    lbl("lbl-ciudad", pais === "DO" ? "Ciudad / municipio *" : "Ciudad *");
+    lbl("lbl-provincia", pais === "DO" ? "Provincia *" : usa ? "Estado *" : "Provincia / estado *");
+    lbl("lbl-postal", usa ? "Código postal (ZIP) *" : "Código postal");
+    form.linea1.placeholder = usa ? "Ej.: 1250 Main St" : pais === "DO" ? t("Ej.: Calle 5 #12, Edif. A") : "";
+    form.postal.required = usa;
+    form.postal.inputMode = usa ? "numeric" : "text";
+    form.postal.placeholder = usa ? "Ej.: 33101" : "";
+    let nuevo;
+    if (pais === "DO" || pais === "US") {
+      nuevo = document.createElement("select");
+      const ops = pais === "DO" ? PROVINCIAS_DO.map((p) => [p, p]) : Object.entries(ESTADOS_US).map(([c, n]) => [c, `${n} (${c})`]);
+      nuevo.innerHTML = `<option value="">${t(pais === "DO" ? "Elige la provincia" : "Elige el estado")}</option>` +
+        ops.map(([v, n]) => `<option value="${escapar(v)}">${escapar(n)}</option>`).join("");
+      if (ops.some(([v]) => v === previo)) nuevo.value = previo;
+    } else {
+      nuevo = document.createElement("input");
+      nuevo.type = "text";
+      nuevo.value = pais === "PR" ? "PR" : actual.tagName === "INPUT" ? previo : "";
+      nuevo.readOnly = pais === "PR";
+    }
+    nuevo.name = "provincia";
+    nuevo.required = true;
+    nuevo.autocomplete = "address-level1";
+    nuevo.addEventListener("change", pintarResumenPago);
+    campo.replaceChild(nuevo, actual);
+    pintarResumenPago();
   }
 
   function llenarPaises() {
@@ -467,14 +505,20 @@
     if (!form) return;
     const sub = total();
     const pais = form.pais.value;
-    const envio = costoEnvio(pais, sub);
+    const prov = form.provincia.value;
+    const envio = costoEnvio(pais, prov, sub);
     const z = zonaDe(pais);
     document.getElementById("sum-sub").textContent = dinero(sub);
-    document.getElementById("sum-envio").textContent = envio == null ? "Elige el país" : envio === 0 ? "Gratis" : dinero(envio);
+    document.getElementById("sum-envio").textContent =
+      envio == null ? t(z ? "Elige la provincia" : "Elige el país") : envio === 0 ? t("Gratis") : z && z.gratisEn ? `RD$${z.costoPesos} (${dinero(envio)})` : dinero(envio);
     document.getElementById("sum-total").textContent = dinero(sub + (envio || 0));
-    let nota = z ? `Entrega estimada: ${z.dias}.` : "";
-    if (z && z.gratisDesde != null && sub < z.gratisDesde) nota += ` Envío gratis desde ${dinero(z.gratisDesde)}.`;
+    let nota = z ? `${t("Entrega estimada:")} ${t(z.dias)}.` : "";
+    if (z && z.gratisDesde != null && sub < z.gratisDesde) nota += ` ${t("Envío gratis desde")} ${dinero(z.gratisDesde)}.`;
     document.getElementById("sum-dias").textContent = nota;
+    const avisoEnvio = !z ? "" : z.gratisEn
+      ? t(`Envío gratis en Santo Domingo y el Distrito Nacional. Resto del país: RD$${z.costoPesos}.`)
+      : z.direccionExacta ? t(`Envío US$${z.costo}. Escribe la dirección exacta: número y calle, ciudad, estado y ZIP.`) : "";
+    document.getElementById("envio-nota").textContent = avisoEnvio;
   }
 
   function cambiarMetodo() {
@@ -506,7 +550,18 @@
     }
     if (!form.email.checkValidity()) {
       form.email.focus();
-      err.textContent = "Revisa el correo electrónico.";
+      err.textContent = t("Revisa el correo electrónico.");
+      return;
+    }
+    const usa = form.pais.value === "US" || form.pais.value === "PR";
+    if (usa && !/^\d{5}(-\d{4})?$/.test(form.postal.value.trim())) {
+      form.postal.focus();
+      err.textContent = t("Escribe el código postal (ZIP) de 5 dígitos.");
+      return;
+    }
+    if (usa && (!/\d/.test(form.linea1.value) || form.linea1.value.trim().length < 6)) {
+      form.linea1.focus();
+      err.textContent = t("Escribe la dirección exacta: número y calle.");
       return;
     }
     const datos = Object.fromEntries(new FormData(form).entries());
@@ -516,7 +571,7 @@
       const r = await fetch(CONFIG.pagoEndpoint || "api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: seleccion, envio: datos, retorno: location.href.split(/[?#]/)[0], modo: CONFIG.stripePublicKey ? "integrado" : "pagina" }),
+        body: JSON.stringify({ items: seleccion, envio: datos, idioma: window.ZEVIX_IDIOMA || "es", retorno: location.href.split(/[?#]/)[0], modo: CONFIG.stripePublicKey ? "integrado" : "pagina" }),
       });
       const res = await r.json().catch(() => ({}));
       if (r.ok && res.clientSecret) {
@@ -673,12 +728,12 @@
 
   let temporizador;
   function avisar(texto) {
-    const t = document.getElementById("toast");
-    if (!t) return;
-    t.textContent = texto;
-    t.classList.add("show");
+    const toast = document.getElementById("toast");
+    if (!toast) return;
+    toast.textContent = texto;
+    toast.classList.add("show");
     clearTimeout(temporizador);
-    temporizador = setTimeout(() => t.classList.remove("show"), 2000);
+    temporizador = setTimeout(() => toast.classList.remove("show"), 2000);
   }
 
   // ---------- Contacto ----------
@@ -724,7 +779,7 @@
     document.querySelectorAll('input[name="pago"]').forEach((r) => r.addEventListener("change", cambiarMetodo));
     const formPago = document.getElementById("pago-tarjeta");
     formPago.addEventListener("submit", pagarConTarjeta);
-    formPago.pais.addEventListener("change", pintarResumenPago);
+    formPago.pais.addEventListener("change", ajustarDireccion);
     revisarRetornoDePago();
     const pm = document.getElementById("producto-modal");
     pm.addEventListener("click", alHacerClicEnFicha);

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="showroom.css?v=202612012259" />
+  <link rel="stylesheet" href="showroom.css?v=202612020910" />
 </head>
 <body>
   <main class="sr" id="sr">
@@ -34,10 +34,13 @@
         <span class="sr-brand-sub">SHOWROOM</span>
       </a>
       <nav class="sr-tabs glass" id="tabs" aria-label="Categorías"></nav>
+      <div class="sr-top-der">
+      <div class="sr-lang glass lang-switch" data-idiomas></div>
       <a class="sr-bag glass" href="../#seleccion" aria-label="Ver mi bolsa">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8Z" /><path d="M9 8a3 3 0 0 1 6 0" /></svg>
         <span class="sr-bag-count" id="bag-count">0</span>
       </a>
+      </div>
     </header>
 
     <!-- Riel de íconos -->
@@ -89,8 +92,9 @@
     </div>
   </dialog>
 
-  <script src="../fichas.js?v=202612012259"></script>
-  <script src="../productos.js?v=202612012259"></script>
-  <script src="showroom.js?v=202612012259"></script>
+  <script src="../i18n.js?v=202612020910"></script>
+  <script src="../fichas.js?v=202612020910"></script>
+  <script src="../productos.js?v=202612020910"></script>
+  <script src="showroom.js?v=202612020910"></script>
 </body>
 </html>

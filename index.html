@@ -22,7 +22,7 @@
     href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Raleway:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=202612012259" />
+  <link rel="stylesheet" href="styles.css?v=202612020910" />
 </head>
 <body>
   <header class="site-header">
@@ -44,6 +44,8 @@
         <a href="#mi-pedido" data-open-pedido>Mi pedido</a>
         <a href="#contact">Contacto</a>
       </nav>
+
+      <div class="lang-switch" data-idiomas></div>
 
       <button type="button" class="button button-lime cart-toggle" data-open-cart aria-label="Abrir mi selección">
         Mi selección <span class="cart-count" data-cart-count hidden>0</span>
@@ -500,15 +502,15 @@
         <div class="faq-list">
           <details class="faq-item">
             <summary>¿Cómo compro?</summary>
-            <p>Elige color y talla, toca “Agregar a mi selección” y luego “Enviar pedido por WhatsApp”. Te respondemos para confirmar disponibilidad, envío y pago.</p>
+            <p>Elige color y talla, toca “Agregar a mi selección” y abre “Mi selección”. Ahí pagas con tarjeta o envías tu pedido por WhatsApp.</p>
           </details>
           <details class="faq-item">
             <summary>¿Cómo pago?</summary>
-            <p>Por ahora coordinamos el pago por WhatsApp al confirmar tu pedido. Muy pronto podrás pagar con tarjeta directamente en la tienda.</p>
+            <p>Con tarjeta de crédito o débito aquí mismo en la tienda (pago seguro con Stripe), o coordinando el pago por WhatsApp.</p>
           </details>
           <details class="faq-item">
             <summary>¿Hacen envíos?</summary>
-            <p>Sí. El costo y el tiempo de entrega dependen de tu ciudad; te los confirmamos antes de cerrar el pedido.</p>
+            <p>Sí. En República Dominicana el envío es gratis en Santo Domingo y el Distrito Nacional, y cuesta RD$300 al resto del país. A Estados Unidos y Puerto Rico cuesta US$5 (necesitamos la dirección exacta con ZIP). También enviamos a Latinoamérica, Canadá y España.</p>
           </details>
           <details class="faq-item">
             <summary>¿Puedo cambiar la talla?</summary>
@@ -592,13 +594,14 @@
           <label class="cart-field">Correo electrónico *<input name="email" type="email" autocomplete="email" required /></label>
           <label class="cart-field">Teléfono / WhatsApp *<input name="telefono" type="tel" autocomplete="tel" required /></label>
           <label class="cart-field">País *<select name="pais" id="envio-pais" autocomplete="country" required></select></label>
-          <label class="cart-field">Dirección (calle, número, edificio) *<input name="linea1" type="text" autocomplete="address-line1" required /></label>
-          <label class="cart-field">Apartamento, sector o referencia<input name="linea2" type="text" autocomplete="address-line2" /></label>
+          <label class="cart-field"><span id="lbl-linea1">Dirección (calle, número, edificio) *</span><input name="linea1" type="text" autocomplete="address-line1" required /></label>
+          <label class="cart-field"><span id="lbl-linea2">Apartamento, sector o referencia</span><input name="linea2" type="text" autocomplete="address-line2" /></label>
           <div class="cart-row">
-            <label class="cart-field">Ciudad *<input name="ciudad" type="text" autocomplete="address-level2" required /></label>
-            <label class="cart-field">Provincia / estado *<input name="provincia" type="text" autocomplete="address-level1" required /></label>
+            <label class="cart-field"><span id="lbl-ciudad">Ciudad *</span><input name="ciudad" type="text" autocomplete="address-level2" required /></label>
+            <label class="cart-field" id="campo-provincia"><span id="lbl-provincia">Provincia / estado *</span><input name="provincia" type="text" autocomplete="address-level1" required /></label>
           </div>
-          <label class="cart-field">Código postal<input name="postal" type="text" autocomplete="postal-code" /></label>
+          <label class="cart-field"><span id="lbl-postal">Código postal</span><input name="postal" type="text" autocomplete="postal-code" /></label>
+          <p class="pay-envio-nota" id="envio-nota"></p>
 
           <div class="pay-sum">
             <div><span>Subtotal</span><span id="sum-sub"></span></div>
@@ -701,8 +704,9 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="fichas.js?v=202612012259"></script>
-  <script src="productos.js?v=202612012259"></script>
-  <script src="script.js?v=202612012259"></script>
+  <script src="i18n.js?v=202612020910"></script>
+  <script src="fichas.js?v=202612020910"></script>
+  <script src="productos.js?v=202612020910"></script>
+  <script src="script.js?v=202612020910"></script>
 </body>
 </html>

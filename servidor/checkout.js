@@ -52,14 +52,21 @@ function armarSesion(body, origen) {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e.email)) throw new Error("Revisa el correo electrónico.");
   const zona = W.ZEVIX_ENVIOS.find((z) => z.paises[e.pais]);
   if (!zona) throw new Error("Todavía no enviamos a ese país con pago en línea.");
+  const prov = String(e.provincia).trim();
+  if (e.pais === "DO" && !W.ZEVIX_PROVINCIAS_DO.includes(prov)) throw new Error("Elige la provincia de envío.");
+  if (zona.direccionExacta) {
+    if (e.pais === "US" && !W.ZEVIX_ESTADOS_US[prov]) throw new Error("Elige el estado de envío.");
+    if (!/^\d{5}(-\d{4})?$/.test(String(e.postal || "").trim())) throw new Error("Escribe el código postal (ZIP) de 5 dígitos.");
+    if (!/\d/.test(e.linea1) || String(e.linea1).trim().length < 6) throw new Error("Escribe la dirección exacta: número y calle.");
+  }
 
   const subtotal = lineas.reduce((s, l) => s + l.p.precio * l.cant, 0);
-  const envio = zona.gratisDesde != null && subtotal >= zona.gratisDesde ? 0 : zona.costo;
+  const envio = W.ZEVIX_COSTO_ENVIO(e.pais, prov, subtotal);
   const publico = /^https:\/\//.test(origen); // Stripe solo acepta imágenes con https
 
   const P = new URLSearchParams();
   P.set("mode", "payment");
-  P.set("locale", "es");
+  P.set("locale", body && body.idioma === "en" ? "en" : "es");
   if (body && body.modo === "integrado") {
     // Pago dentro de la tienda: el formulario de Stripe se muestra en una ventana de ZEVIX
     P.set("ui_mode", "embedded_page");
@@ -80,7 +87,7 @@ function armarSesion(body, origen) {
     }
   });
   P.set("shipping_options[0][shipping_rate_data][type]", "fixed_amount");
-  P.set("shipping_options[0][shipping_rate_data][display_name]", envio === 0 ? `Envío gratis — ${zona.nombre}` : `Envío — ${zona.nombre}`);
+  P.set("shipping_options[0][shipping_rate_data][display_name]", zona.id === "DO" ? (envio === 0 ? `Envío gratis — ${prov}` : `Envío — ${prov} (RD$${zona.costoPesos})`) : `Envío — ${zona.nombre}`);
   P.set("shipping_options[0][shipping_rate_data][fixed_amount][amount]", centavos(envio));
   P.set("shipping_options[0][shipping_rate_data][fixed_amount][currency]", "usd");
   // La dirección queda guardada en el pago (se ve en el panel de Stripe)
