@@ -81,7 +81,7 @@
 
   $("login").addEventListener("submit", async (e) => {
     e.preventDefault();
-    clave = $("clave").value;
+    clave = $("clave").value.trim();
     $("login-error").textContent = "";
     try {
       await llamar("GET");

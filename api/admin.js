@@ -5,7 +5,10 @@ const { permitirOrigen, cuerpo } = require("../servidor/cors");
 module.exports = async (req, res) => {
   permitirOrigen(req, res);
   if (req.method === "OPTIONS") return res.status(204).end();
-  if (!claveAdminValida(req.headers["x-admin-clave"], process.env.ADMIN_PASSWORD))
+  const real = String(process.env.ADMIN_PASSWORD || "").trim();
+  if (!real)
+    return res.status(503).json({ error: "El panel aún no tiene contraseña en Vercel (variable ADMIN_PASSWORD). Agrégala y haz Redeploy." });
+  if (!claveAdminValida(String(req.headers["x-admin-clave"] || "").trim(), real))
     return res.status(401).json({ error: "Contraseña incorrecta." });
   const clave = process.env.STRIPE_SECRET_KEY;
   try {
