@@ -35,8 +35,8 @@ window.ZEVIX_ENVIOS = [
   // RD: gratis en Santo Domingo y Distrito Nacional; resto del país RD$300 (se cobra en US$ con tasaDOP).
   { id: "DO", nombre: "República Dominicana", costo: 5, costoPesos: 300, tasaDOP: 60, gratisEn: ["Distrito Nacional", "Santo Domingo"],
     gratisDesde: null, dias: "2–4 días hábiles", paises: { DO: "República Dominicana" } },
-  // EE.UU.: US$5 fijo, con dirección exacta (calle y número, ciudad, estado y ZIP).
-  { id: "US", nombre: "Estados Unidos y Puerto Rico", costo: 5, gratisDesde: null, direccionExacta: true, dias: "4–7 días hábiles", paises: { US: "Estados Unidos", PR: "Puerto Rico" } },
+  // EE.UU. y Puerto Rico: sale desde USA por USPS Ground Advantage. US$5.99; gratis desde US$75. Dirección exacta con ZIP.
+  { id: "US", nombre: "Estados Unidos y Puerto Rico", costo: 5.99, gratisDesde: 75, direccionExacta: true, dias: "3–6 días hábiles", paises: { US: "Estados Unidos", PR: "Puerto Rico" } },
   { id: "LATAM", nombre: "Latinoamérica", costo: 18, gratisDesde: null, dias: "7–12 días hábiles",
     paises: { MX: "México", CO: "Colombia", PA: "Panamá", CR: "Costa Rica", GT: "Guatemala", SV: "El Salvador", HN: "Honduras",
               CL: "Chile", PE: "Perú", EC: "Ecuador", AR: "Argentina", UY: "Uruguay" } },

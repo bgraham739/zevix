@@ -532,7 +532,7 @@
     document.getElementById("sum-dias").textContent = nota;
     const avisoEnvio = !z ? "" : z.gratisEn
       ? t(`Envío gratis en Santo Domingo y el Distrito Nacional. Resto del país: RD$${z.costoPesos}.`)
-      : z.direccionExacta ? t(`Envío US$${z.costo}. Escribe la dirección exacta: número y calle, ciudad, estado y ZIP.`) : "";
+      : z.direccionExacta ? t(`Envío US$${z.costo}${z.gratisDesde != null ? ` (gratis desde US$${z.gratisDesde})` : ""}. Escribe la dirección exacta: número y calle, ciudad, estado y ZIP.`) : "";
     document.getElementById("envio-nota").textContent = avisoEnvio;
   }
 
@@ -663,13 +663,26 @@
   const PASOS = ["pagado", "preparando", "enviado", "entregado"];
   const NOMBRE_PASO = { pagado: "Pagado", preparando: "Preparando", enviado: "Enviado", entregado: "Entregado" };
 
+  // Enlace a la página de rastreo de cada transportista
+  function enlaceRastreo(transportista, numero) {
+    const n = encodeURIComponent(String(numero || "").trim());
+    if (!n) return "";
+    const t = String(transportista || "").toLowerCase();
+    if (t.includes("usps")) return `https://tools.usps.com/go/TrackConfirmAction?tLabels=${n}`;
+    if (t.includes("ups")) return `https://www.ups.com/track?tracknum=${n}`;
+    if (t.includes("fedex")) return `https://www.fedex.com/fedextrack/?trknbr=${n}`;
+    if (t.includes("dhl")) return `https://www.dhl.com/us-en/home/tracking.html?tracking-id=${n}`;
+    return "";
+  }
+
   function pintarPedido(p) {
     const actual = PASOS.indexOf(p.estado);
     const linea = p.estado === "cancelado"
       ? `<p class="pedido-cancelado">Este pedido fue cancelado. Escríbenos si tienes dudas.</p>`
       : `<ol class="pedido-pasos">${PASOS.map((e, i) => `<li class="${i <= actual ? "hecho" : ""}${i === actual ? " actual" : ""}"><span></span>${NOMBRE_PASO[e]}</li>`).join("")}</ol>`;
+    const enlace = enlaceRastreo(p.transportista, p.rastreo);
     const rastreo = p.rastreo
-      ? `<div class="pedido-rastreo"><b>Rastreo:</b> ${escapar(p.transportista || "Transportista")} · <code>${escapar(p.rastreo)}</code></div>`
+      ? `<div class="pedido-rastreo"><b>Rastreo:</b> ${escapar(p.transportista || "Transportista")} · <code>${escapar(p.rastreo)}</code>${enlace ? ` · <a href="${enlace}" target="_blank" rel="noopener">Ver dónde va mi paquete →</a>` : ""}</div>`
       : p.estado === "enviado" ? `<div class="pedido-rastreo">Tu número de rastreo llegará pronto.</div>` : "";
     return `
       <div class="pedido-head"><strong>${escapar(p.numero)}</strong><span>${new Date(p.fecha).toLocaleDateString("es-DO", { day: "numeric", month: "long", year: "numeric" })}</span></div>

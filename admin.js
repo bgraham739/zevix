@@ -43,7 +43,7 @@
           <label class="cart-field">Estado
             <select name="estado">${Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}"${k === p.estado ? " selected" : ""}>${v}</option>`).join("")}</select>
           </label>
-          <label class="cart-field">Transportista<input name="transportista" value="${esc(p.transportista)}" placeholder="DHL, FedEx, courier local…" /></label>
+          <label class="cart-field">Transportista<input name="transportista" value="${esc(p.transportista)}" list="adm-transportistas" placeholder="USPS, UPS, FedEx, DHL, courier local…" /></label>
           <label class="cart-field">Número de rastreo<input name="rastreo" value="${esc(p.rastreo)}" /></label>
           <div class="adm-acciones">
             <button class="button button-lime" type="submit">Guardar</button>
