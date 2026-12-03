@@ -193,3 +193,16 @@ window.ZEVIX_PRODUCTOS = [
     ...p,
   };
 });
+
+// ---------- "Complétalo con": pieza que se sugiere al abrir cada prenda ----------
+// Para cambiar una sugerencia, cambia el ID de la derecha. Los sets completos no llevan sugerencia.
+window.ZEVIX_COMBINA = {
+  // Mujer
+  W01: ["W04", "W07"], W02: ["W04", "W05"], W03: ["W07", "W04"], W04: ["W01", "W12"], W05: ["W12", "W02"],
+  W06: ["W09"], W07: ["W12", "W03"], W08: ["W04", "W01"], W09: ["W06"], W12: ["W04", "W07"],
+  W13: ["W14"], W14: ["W12", "W04"], W15: ["W04", "W07"],
+  // Hombre
+  M01: ["M05", "M04"], M02: ["M04", "M05"], M03: ["M10", "M04"], M04: ["M03", "M01"], M05: ["M06", "M01"],
+  M06: ["M05"], M07: ["M08", "M04"], M08: ["M07", "M10"], M09: ["M07", "M03"], M10: ["M03", "M02"],
+  M11: ["M04", "M10"], A01: ["M01", "W12"],
+};

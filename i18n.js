@@ -64,6 +64,8 @@
       "Guía de tallas": "Size guide",
       "Agregar a mi selección": "Add to bag",
       "Compartir esta prenda": "Share this item",
+      "Complétalo con": "Complete the look",
+      "Ver →": "View →",
       "Elige una talla primero.": "Choose a size first.",
       "Elige una talla primero": "Choose a size first",
       "✓ Agregado a tu selección ·": "✓ Added to your bag ·",

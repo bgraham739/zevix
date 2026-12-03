@@ -164,6 +164,7 @@
 
   // ---------- Ficha de producto (vista rápida) ----------
   const ficha = { p: null, color: "", vista: "frente", talla: "" };
+  const COMBINA = window.ZEVIX_COMBINA || {};
   function pintarFicha() {
     const { p, color, vista, talla } = ficha;
     const d = document.getElementById("producto-modal");
@@ -186,6 +187,17 @@
     d.querySelector(".pm-ficha").innerHTML = p.ficha ? `
       <dt>Tela</dt><dd>${escapar(f.tela)}</dd><dt>Ajuste</dt><dd>${escapar(f.fit)}</dd><dt>Beneficios</dt><dd>${escapar(f.detalles)}</dd>` : "";
     (p.vistas || []).forEach((v) => p.colores.forEach((c) => { if (c === color) new Image().src = vistaDe(p, c, v); }));
+    // Complétalo con: piezas que combinan, en el mismo color si existe
+    const sug = (COMBINA[p.id] || []).map((id) => porId[id]).filter((q) => q && !q.oculto);
+    const caja = d.querySelector(".pm-combina");
+    caja.hidden = !sug.length;
+    d.querySelector(".pm-combina-lista").innerHTML = sug.map((q) => {
+      const c = q.colores.includes(color) ? color : q.colores[0];
+      return `<button type="button" class="pm-sug" data-pm-sug="${q.id}" data-pm-sug-color="${c}">
+        <img src="${fotoDe(q, c)}" alt="" loading="lazy" />
+        <span class="pm-sug-txt"><strong>${escapar(q.nombre)}</strong><small>${COLORES[c].nombre} · ${dinero(q.precio)}</small></span>
+        <span class="pm-sug-ver">Ver →</span></button>`;
+    }).join("");
   }
   function urlFicha() {
     const u = new URL(location.href);
@@ -214,8 +226,11 @@
   }
   function alHacerClicEnFicha(e) {
     const el = e.target;
+    const d0 = e.currentTarget;
     const c = el.closest("[data-pm-color]");
     if (c) { ficha.color = c.dataset.pmColor; pintarFicha(); urlFicha(); return; }
+    const sg = el.closest("[data-pm-sug]");
+    if (sg) { abrirProducto(sg.dataset.pmSug, sg.dataset.pmSugColor); d0.scrollTop = 0; d0.querySelector(".pm-info").scrollTop = 0; return; }
     const v = el.closest("[data-pm-vista]");
     if (v) { ficha.vista = v.dataset.pmVista; pintarFicha(); return; }
     const tl = el.closest("[data-pm-talla]");
