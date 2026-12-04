@@ -120,7 +120,7 @@ window.ZEVIX_LINEAS = ["CORE", "FORCE", "FLEX", "RUN", "PRO"];
 // "Lanzamiento" = las 4 piezas clave del dosier (playera, shorts, hoodie y gorra).
 window.ZEVIX_PRODUCTOS = [
   // ---------- HOMBRE ----------
-  { id: "M01", genero: "men", categoria: "tops", nombre: "Core T-Shirt", linea: "CORE", etiqueta: "Lanzamiento", precio: 21.99, mercado: 30, colorFoto: "BLACK",
+  { id: "M01", genero: "men", categoria: "tops", vistas: ["lado", "espalda"], nombre: "Core T-Shirt", linea: "CORE", etiqueta: "Lanzamiento", precio: 21.99, mercado: 30, colorFoto: "BLACK",
     descripcion: "Playera esencial de secado rápido para entrenar todos los días." },
   { id: "M02", genero: "men", categoria: "tops", nombre: "Force T-Shirt", linea: "FORCE", precio: 21.99, mercado: 35, colorFoto: "STEEL_GRAY",
     descripcion: "Compresión ligera y tacto premium para sesiones intensas." },
