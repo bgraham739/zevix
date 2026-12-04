@@ -1313,3 +1313,11 @@ section[id] { scroll-margin-top: 90px; }
 .pay-envio-nota { font-size: 0.8rem; color: var(--lime); margin: -2px 0 4px; }
 .pay-envio-nota:empty { display: none; }
 @media (max-width: 900px) { .lang-switch { margin: 0; } }
+
+/* Inventario: agotado */
+.swatch.agotado { position: relative; opacity: 0.45; }
+.swatch.agotado::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: #fff; transform: translateX(-50%) rotate(45deg); border-radius: 2px; }
+.size.agotada, .size.agotada:hover { opacity: 0.35; text-decoration: line-through; cursor: not-allowed; border-color: var(--line); background: transparent; color: var(--muted); }
+.pm-agregar:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+.badge-agotado { background: rgba(255, 255, 255, 0.12); color: var(--text); }
+.cart-agotado { color: #ff7a7a; font-size: 0.75rem; font-weight: 600; }

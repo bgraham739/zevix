@@ -205,11 +205,11 @@
       // Preguntas frecuentes
       "Preguntas frecuentes.": "Frequently asked questions.",
       "¿Cómo compro?": "How do I buy?",
-      "Elige color y talla, toca “Agregar a mi selección” y abre “Mi selección”. Ahí pagas con tarjeta o envías tu pedido por WhatsApp.":
-        "Choose a color and size, tap “Add to bag” and open “My bag”. There you can pay by card or send your order via WhatsApp.",
+      "Elige color y talla, toca “Agregar a mi selección” y abre “Mi selección”. Ahí pagas con tarjeta, con el envío incluido.":
+        "Choose a color and size, tap “Add to bag” and open “My bag”. There you pay by card, shipping included.",
       "¿Cómo pago?": "How do I pay?",
-      "Con tarjeta de crédito o débito aquí mismo en la tienda (pago seguro con Stripe), o coordinando el pago por WhatsApp.":
-        "By credit or debit card right here in the store (secure payment by Stripe), or by arranging payment via WhatsApp.",
+      "Con tarjeta de crédito o débito aquí mismo en la tienda (pago seguro con Stripe). El envío se paga junto con la compra.":
+        "By credit or debit card right here in the store (secure payment by Stripe). Shipping is paid together with your purchase.",
       "¿Hacen envíos?": "Do you ship?",
       "Sí. En República Dominicana el envío es gratis en Santo Domingo y el Distrito Nacional, y cuesta RD$300 al resto del país. A Estados Unidos y Puerto Rico cuesta US$5.99 y es gratis en pedidos desde US$75 (necesitamos la dirección exacta con ZIP). También enviamos a Latinoamérica, Canadá y España.":
         "Yes. In the Dominican Republic shipping is free in Santo Domingo and the Distrito Nacional, and RD$300 to the rest of the country. Shipping to the United States and Puerto Rico is US$5.99, free on orders of US$75 or more (we need your exact address with ZIP code). We also ship to Latin America, Canada and Spain.",
@@ -256,7 +256,7 @@
       "Código postal (ZIP) *": "ZIP code *",
       "Ej.: Calle 5 #12, Edif. A": "E.g.: Calle 5 #12, Bldg. A",
       "Elige tu país": "Choose your country",
-      "Otro país (escríbenos por WhatsApp)": "Other country (message us on WhatsApp)",
+      "Otro país (todavía no enviamos)": "Other country (we don’t ship there yet)",
       "Elige la provincia": "Choose the province",
       "Elige el estado": "Choose the state",
       "Elige el país": "Choose the country",
@@ -293,7 +293,11 @@
       "Tus datos de tarjeta los procesa Stripe. ZEVIX no los ve ni los guarda.": "Your card details are processed by Stripe. ZEVIX never sees or stores them.",
       "Cargando el pago seguro…": "Loading secure payment…",
       "¡Gracias por tu compra!": "Thank you for your purchase!",
-      "Recibimos tu pago. Te contactaremos por WhatsApp o correo para coordinar la entrega.": "We received your payment. We’ll contact you by WhatsApp or email to arrange delivery.",
+      "Recibimos tu pago. Te enviamos la confirmación por correo.": "We received your payment. We sent the confirmation to your email.",
+      "Coordinar mi entrega por WhatsApp": "Arrange my delivery on WhatsApp",
+      "Todavía no enviamos a ese país.": "We don’t ship to that country yet.",
+      "Agotado": "Sold out",
+      "Agotada": "Sold out",
       "Seguir viendo la tienda": "Keep shopping",
       "Tu número de pedido:": "Your order number:",
       "Guárdalo para consultar tu pedido en “Mi pedido”.": "Save it to check your order in “My order”.",

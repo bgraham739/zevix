@@ -26,7 +26,7 @@
     href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Raleway:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=202612032200" />
+  <link rel="stylesheet" href="styles.css?v=202612032234" />
 </head>
 <body>
   <header class="site-header">
@@ -506,11 +506,11 @@
         <div class="faq-list">
           <details class="faq-item">
             <summary>¿Cómo compro?</summary>
-            <p>Elige color y talla, toca “Agregar a mi selección” y abre “Mi selección”. Ahí pagas con tarjeta o envías tu pedido por WhatsApp.</p>
+            <p>Elige color y talla, toca “Agregar a mi selección” y abre “Mi selección”. Ahí pagas con tarjeta, con el envío incluido.</p>
           </details>
           <details class="faq-item">
             <summary>¿Cómo pago?</summary>
-            <p>Con tarjeta de crédito o débito aquí mismo en la tienda (pago seguro con Stripe), o coordinando el pago por WhatsApp.</p>
+            <p>Con tarjeta de crédito o débito aquí mismo en la tienda (pago seguro con Stripe). El envío se paga junto con la compra.</p>
           </details>
           <details class="faq-item">
             <summary>¿Hacen envíos?</summary>
@@ -573,26 +573,7 @@
       <div class="cart-footer" id="cart-footer" hidden>
         <div class="cart-total"><span>Subtotal</span><strong id="cart-total">US$ 0.00</strong></div>
 
-        <fieldset class="pay-method">
-          <legend>¿Cómo quieres pagar?</legend>
-          <label class="pay-opt">
-            <input type="radio" name="pago" value="whatsapp" checked />
-            <span><b>Coordinar por WhatsApp</b><small>Te confirmamos disponibilidad, envío y forma de pago.</small></span>
-          </label>
-          <label class="pay-opt">
-            <input type="radio" name="pago" value="tarjeta" />
-            <span><b>Tarjeta de crédito o débito</b><small>Pagas aquí mismo, sin salir de la tienda. Envío a domicilio.</small></span>
-          </label>
-        </fieldset>
-
-        <div class="pay-panel" id="pago-whatsapp">
-          <label class="cart-field">Tu nombre (opcional)<input id="cart-name" type="text" autocomplete="name" /></label>
-          <label class="cart-field">Ciudad / sector (opcional)<input id="cart-zone" type="text" autocomplete="address-level2" /></label>
-          <button type="button" class="button button-lime cart-send" id="cart-send">Enviar pedido por WhatsApp</button>
-          <p class="cart-note">Te respondemos por WhatsApp para cerrar el pedido. Aún no se cobra nada.</p>
-        </div>
-
-        <form class="pay-panel" id="pago-tarjeta" novalidate hidden>
+        <form class="pay-panel" id="pago-tarjeta" novalidate>
           <p class="pay-title">Dirección de envío</p>
           <label class="cart-field">Nombre y apellido *<input name="nombre" type="text" autocomplete="name" required /></label>
           <label class="cart-field">Correo electrónico *<input name="email" type="email" autocomplete="email" required /></label>
@@ -691,8 +672,9 @@
     <div class="pay-gracias" id="pago-gracias" hidden>
       <span class="pay-check">✓</span>
       <h3>¡Gracias por tu compra!</h3>
-      <p>Recibimos tu pago. Te contactaremos por WhatsApp o correo para coordinar la entrega.</p>
+      <p>Recibimos tu pago. Te enviamos la confirmación por correo.</p>
       <p class="pay-numero" id="pago-numero" hidden></p>
+      <a class="button button-ghost" id="pago-whatsapp-rd" target="_blank" rel="noopener" hidden>Coordinar mi entrega por WhatsApp</a>
       <button type="button" class="button button-lime" id="pago-gracias-ok">Seguir viendo la tienda</button>
     </div>
   </dialog>
@@ -712,9 +694,9 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="i18n.js?v=202612032200"></script>
-  <script src="fichas.js?v=202612032200"></script>
-  <script src="productos.js?v=202612032200"></script>
-  <script src="script.js?v=202612032200"></script>
+  <script src="i18n.js?v=202612032234"></script>
+  <script src="fichas.js?v=202612032234"></script>
+  <script src="productos.js?v=202612032234"></script>
+  <script src="script.js?v=202612032234"></script>
 </body>
 </html>

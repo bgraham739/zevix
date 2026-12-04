@@ -38,6 +38,13 @@
   }
   let seleccion = leer();
 
+  // ---------- Disponibilidad (inventario) ----------
+  // AGOTADOS = { W01: { BLACK: ["XS", "M"] } } — lo manda el servidor según el inventario del panel.
+  let AGOTADOS = {};
+  const tallaAgotada = (p, c, t) => ((AGOTADOS[p.id] || {})[c] || []).includes(t);
+  const colorAgotado = (p, c) => p.tallas.every((t) => tallaAgotada(p, c, t));
+  const productoAgotado = (p) => p.colores.every((c) => colorAgotado(p, c));
+
   // ---------- Catálogo ----------
   const CATEGORIAS = window.ZEVIX_CATEGORIAS || {};
   const LINEAS = window.ZEVIX_LINEAS || [];
@@ -54,7 +61,7 @@
     const color = f.color && p.colores.includes(f.color) ? f.color : p.colores[0];
     const swatches = p.colores
       .map(
-        (c) => `<button type="button" class="swatch${c === color ? " active" : ""}" data-color="${c}"
+        (c) => `<button type="button" class="swatch${c === color ? " active" : ""}${colorAgotado(p, c) ? " agotado" : ""}" data-color="${c}"
           style="--swatch:${COLORES[c].hex}" title="${COLORES[c].nombre}" aria-label="Color ${COLORES[c].nombre}"
           aria-pressed="${c === color}"></button>`
       )
@@ -69,7 +76,7 @@
         <div class="catalog-body">
           <div class="catalog-topline">
             <button type="button" class="catalog-tag tag-link" data-set-linea="${p.linea}" data-genero="${genero === "nov" ? (p.genero === "unisex" ? "men" : p.genero) : genero}" title="Ver línea ${p.linea}">${p.linea}</button>
-            ${p.etiqueta ? `<span class="catalog-badge">${p.etiqueta}</span>` : ""}
+            ${productoAgotado(p) ? `<span class="catalog-badge badge-agotado">Agotado</span>` : p.etiqueta ? `<span class="catalog-badge">${p.etiqueta}</span>` : ""}
           </div>
           <h3><button type="button" class="card-nombre" data-abrir-producto>${escapar(p.nombre)}</button></h3>
           <p class="price">${dinero(p.precio)}</p>
@@ -179,10 +186,16 @@
     d.querySelector(".pm-desc").textContent = p.descripcion;
     d.querySelector(".pm-color").textContent = COLORES[color].nombre;
     d.querySelector(".pm-swatches").innerHTML = p.colores.map((c) =>
-      `<button type="button" class="swatch${c === color ? " active" : ""}" data-pm-color="${c}" style="--swatch:${COLORES[c].hex}"
-        title="${COLORES[c].nombre}" aria-label="Color ${COLORES[c].nombre}" aria-pressed="${c === color}"></button>`).join("");
-    d.querySelector(".pm-tallas").innerHTML = p.tallas.map((t) =>
-      `<button type="button" class="size${t === talla ? " active" : ""}" data-pm-talla="${escapar(t)}" aria-pressed="${t === talla}">${escapar(t)}</button>`).join("");
+      `<button type="button" class="swatch${c === color ? " active" : ""}${colorAgotado(p, c) ? " agotado" : ""}" data-pm-color="${c}" style="--swatch:${COLORES[c].hex}"
+        title="${COLORES[c].nombre}${colorAgotado(p, c) ? " · Agotado" : ""}" aria-label="Color ${COLORES[c].nombre}${colorAgotado(p, c) ? " (agotado)" : ""}" aria-pressed="${c === color}"></button>`).join("");
+    d.querySelector(".pm-tallas").innerHTML = p.tallas.map((t) => {
+      const sin = tallaAgotada(p, color, t);
+      return `<button type="button" class="size${t === talla ? " active" : ""}${sin ? " agotada" : ""}" data-pm-talla="${escapar(t)}" aria-pressed="${t === talla}"${sin ? ` disabled title="Agotado"` : ""}>${escapar(t)}</button>`;
+    }).join("");
+    const btnAgregar = d.querySelector("#pm-agregar");
+    const sinColor = colorAgotado(p, color);
+    btnAgregar.disabled = sinColor;
+    btnAgregar.textContent = t(sinColor ? "Agotado" : "Agregar a mi selección");
     const f = p.ficha || {};
     d.querySelector(".pm-ficha").innerHTML = p.ficha ? `
       <dt>Tela</dt><dd>${escapar(f.tela)}</dd><dt>Ajuste</dt><dd>${escapar(f.fit)}</dd><dt>Beneficios</dt><dd>${escapar(f.detalles)}</dd>` : "";
@@ -211,7 +224,7 @@
     ficha.p = p;
     ficha.color = color && p.colores.includes(color) ? color : p.colores[0];
     ficha.vista = "frente";
-    ficha.talla = p.tallas.length === 1 ? p.tallas[0] : "";
+    ficha.talla = p.tallas.length === 1 && !tallaAgotada(p, ficha.color, p.tallas[0]) ? p.tallas[0] : "";
     document.getElementById("pm-msg").textContent = "";
     pintarFicha();
     urlFicha();
@@ -228,7 +241,11 @@
     const el = e.target;
     const d0 = e.currentTarget;
     const c = el.closest("[data-pm-color]");
-    if (c) { ficha.color = c.dataset.pmColor; pintarFicha(); urlFicha(); return; }
+    if (c) {
+      ficha.color = c.dataset.pmColor;
+      if (ficha.talla && tallaAgotada(ficha.p, ficha.color, ficha.talla)) ficha.talla = "";
+      pintarFicha(); urlFicha(); return;
+    }
     const sg = el.closest("[data-pm-sug]");
     if (sg) { abrirProducto(sg.dataset.pmSug, sg.dataset.pmSugColor); d0.scrollTop = 0; d0.querySelector(".pm-info").scrollTop = 0; return; }
     const v = el.closest("[data-pm-vista]");
@@ -358,6 +375,7 @@
 
   // ---------- Selección ----------
   function agregar(id, color, talla) {
+    if (tallaAgotada(porId[id], color, talla)) { avisar("Esa talla está agotada"); return; }
     const existente = seleccion.find((i) => i.id === id && i.color === color && i.talla === talla);
     if (existente) existente.cantidad += 1;
     else seleccion.push({ id, color, talla, cantidad: 1 });
@@ -393,6 +411,7 @@
           <div class="cart-info">
             <strong>${escapar(p.nombre)}</strong>
             <span>${COLORES[i.color].nombre} · Talla ${i.talla}</span>
+            ${tallaAgotada(p, i.color, i.talla) ? `<span class="cart-agotado">Agotado · quítala para pagar</span>` : ""}
             <span class="cart-price">${dinero(p.precio * i.cantidad)}</span>
           </div>
           <div class="qty">
@@ -424,36 +443,6 @@
       guardar();
       pintarSeleccion();
     }
-  }
-
-  function mensajeWhatsApp() {
-    const nombre = document.getElementById("cart-name").value.trim();
-    const zona = document.getElementById("cart-zone").value.trim();
-    const lineas = seleccion.map((i) => {
-      const p = porId[i.id];
-      return `• ${i.cantidad} x ${p.nombre} (${p.id}) — ${COLORES[i.color].nombre}, talla ${i.talla} — ${dinero(p.precio * i.cantidad)}`;
-    });
-    return [
-      "Hola ZEVIX, quiero hacer este pedido:",
-      "",
-      ...lineas,
-      "",
-      `Total: ${dinero(total())}`,
-      nombre ? `Nombre: ${nombre}` : "",
-      zona ? `Ciudad / sector: ${zona}` : "",
-      "",
-      "¿Me confirman disponibilidad, envío y forma de pago?",
-    ]
-      .filter((l, idx, arr) => !(l === "" && arr[idx - 1] === ""))
-      .join("\n");
-  }
-
-  function enviarWhatsApp() {
-    if (!seleccion.length) return;
-    const numero = String(CONFIG.whatsapp || "").replace(/\D/g, "");
-    const texto = encodeURIComponent(mensajeWhatsApp());
-    const url = numero ? `https://wa.me/${numero}?text=${texto}` : `https://wa.me/?text=${texto}`;
-    window.open(url, "_blank", "noopener");
   }
 
   // ---------- Pago con tarjeta (Stripe) ----------
@@ -512,7 +501,7 @@
           .map(([c, n]) => `<option value="${c}">${escapar(n)}</option>`)
           .join("")}</optgroup>`
       ).join("") +
-      `<option value="OTRO">Otro país (escríbenos por WhatsApp)</option>`;
+      `<option value="OTRO">Otro país (todavía no enviamos)</option>`;
   }
 
   function pintarResumenPago() {
@@ -536,16 +525,6 @@
     document.getElementById("envio-nota").textContent = avisoEnvio;
   }
 
-  function cambiarMetodo() {
-    const tarjeta = document.querySelector('input[name="pago"]:checked').value === "tarjeta";
-    document.getElementById("pago-whatsapp").hidden = tarjeta;
-    document.getElementById("pago-tarjeta").hidden = !tarjeta;
-    if (tarjeta) {
-      llenarPaises();
-      pintarResumenPago();
-    }
-  }
-
   async function pagarConTarjeta(e) {
     e.preventDefault();
     const form = e.target;
@@ -554,7 +533,7 @@
     err.textContent = "";
     if (!seleccion.length) return;
     if (form.pais.value === "OTRO") {
-      err.textContent = "Todavía no enviamos a ese país con pago en línea. Escríbenos por WhatsApp y lo coordinamos.";
+      err.textContent = "Todavía no enviamos a ese país.";
       return;
     }
     const faltan = [...form.querySelectorAll("[required]")].filter((c) => !c.value.trim());
@@ -580,6 +559,7 @@
       return;
     }
     const datos = Object.fromEntries(new FormData(form).entries());
+    try { sessionStorage.setItem("zevix-pais-pago", datos.pais); } catch (x) { /* nada */ }
     btn.disabled = true;
     btn.textContent = "Conectando con Stripe…";
     try {
@@ -601,10 +581,10 @@
       }
       err.textContent =
         r.status === 404 || r.status === 405 || r.status === 501
-          ? "El pago con tarjeta todavía no está activo en esta versión de prueba. Puedes enviar tu pedido por WhatsApp."
-          : res.error || "No pudimos iniciar el pago. Intenta de nuevo o escríbenos por WhatsApp.";
+          ? "El pago con tarjeta todavía no está activo. Intenta más tarde."
+          : res.error || "No pudimos iniciar el pago. Intenta de nuevo.";
     } catch (x) {
-      err.textContent = "El pago con tarjeta todavía no está activo en esta versión de prueba. Puedes enviar tu pedido por WhatsApp.";
+      err.textContent = "No pudimos conectar con el pago. Revisa tu internet e intenta de nuevo.";
     }
     btn.disabled = false;
     btn.textContent = "Pagar con tarjeta";
@@ -628,6 +608,16 @@
     const modal = document.getElementById("pago-modal");
     if (modal.open) modal.close();
   }
+  // RD: después de pagar, WhatsApp solo para coordinar la entrega (no para pagar ni confirmar disponibilidad)
+  function whatsappEntregaRD(numero) {
+    let pais = "";
+    try { pais = sessionStorage.getItem("zevix-pais-pago") || ""; } catch (x) { /* nada */ }
+    const tel = String(CONFIG.whatsapp || "").replace(/\D/g, "");
+    if (pais !== "DO" || !tel) return "";
+    const texto = encodeURIComponent(`Hola ZEVIX, ya pagué mi pedido${numero ? ` ${numero}` : ""}. Quiero coordinar la entrega.`);
+    return `https://wa.me/${tel}?text=${texto}`;
+  }
+
   async function abrirPagoIntegrado(clientSecret, numero) {
     const modal = document.getElementById("pago-modal");
     const cont = document.getElementById("stripe-checkout");
@@ -653,6 +643,10 @@
           num.innerHTML = `Tu número de pedido: <strong>${escapar(numero)}</strong><br><small>Guárdalo para consultar tu pedido en “Mi pedido”.</small>`;
           num.hidden = false;
         }
+        const wa = document.getElementById("pago-whatsapp-rd");
+        const enlaceWa = whatsappEntregaRD(numero);
+        wa.hidden = !enlaceWa;
+        if (enlaceWa) wa.href = enlaceWa;
       },
     });
     checkoutActivo.mount("#stripe-checkout");
@@ -729,7 +723,15 @@
       seleccion = [];
       guardar();
       pintarSeleccion();
-      avisar("¡Pago recibido! Te enviamos la confirmación por correo.");
+      const enlaceWa = whatsappEntregaRD("");
+      if (enlaceWa) {
+        // Ventana de gracias con el botón para coordinar la entrega en RD
+        document.getElementById("stripe-checkout").hidden = true;
+        document.getElementById("pago-gracias").hidden = false;
+        const wa = document.getElementById("pago-whatsapp-rd");
+        wa.href = enlaceWa; wa.hidden = false;
+        document.getElementById("pago-modal").showModal();
+      } else avisar("¡Pago recibido! Te enviamos la confirmación por correo.");
     } else if (estado === "cancelado") {
       avisar("Pago cancelado. Tu selección sigue guardada.");
     }
@@ -788,6 +790,19 @@
     }
   }
 
+  // Pide al servidor qué está agotado y vuelve a pintar la tienda
+  async function cargarDisponibilidad() {
+    try {
+      const r = await fetch(`${apiBase()}disponibilidad`);
+      const j = await r.json();
+      AGOTADOS = (j && j.agotados) || {};
+    } catch (e) { AGOTADOS = {}; }
+    pintarCatalogo();
+    pintarNovedades();
+    pintarSeleccion();
+    if (ficha.p) pintarFicha();
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     pintarCatalogo();
     pintarNovedades();
@@ -803,12 +818,13 @@
       if (e.target.closest("[data-close-cart]")) cerrar();
       if (e.target.closest("#cart-items")) alHacerClicEnSeleccion(e);
     });
-    document.getElementById("cart-send").addEventListener("click", enviarWhatsApp);
-    document.querySelectorAll('input[name="pago"]').forEach((r) => r.addEventListener("change", cambiarMetodo));
     const formPago = document.getElementById("pago-tarjeta");
+    llenarPaises();
+    pintarResumenPago();
     formPago.addEventListener("submit", pagarConTarjeta);
     formPago.pais.addEventListener("change", ajustarDireccion);
     revisarRetornoDePago();
+    cargarDisponibilidad();
     const pm = document.getElementById("producto-modal");
     pm.addEventListener("click", alHacerClicEnFicha);
     pm.addEventListener("cancel", (e) => { e.preventDefault(); cerrarProducto(); });

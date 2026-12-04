@@ -10,6 +10,20 @@ const ESTADOS = {
   cancelado: "Cancelado",
 };
 
+// Almacenes: desde dónde sale cada pedido, según el estado del cliente (el más cercano).
+// Para mover un estado de almacén, cámbialo de lista.
+const ESTADOS_ALMACEN = {
+  orlando: ["FL", "GA", "AL", "SC", "TN", "MS", "LA", "AR", "TX", "OK", "NM", "AZ", "NV", "CA", "HI", "PR"],
+  hazleton: ["PA", "NY", "NJ", "CT", "RI", "MA", "VT", "NH", "ME", "DE", "MD", "DC", "VA", "WV", "NC", "OH", "KY",
+    "MI", "IN", "IL", "WI", "MN", "IA", "MO", "KS", "NE", "SD", "ND", "MT", "WY", "CO", "UT", "ID", "WA", "OR", "AK"],
+};
+function almacenAuto(a) {
+  if (a.country === "DO") return "rd";
+  if (a.country === "PR") return "orlando";
+  const k = Object.keys(ESTADOS_ALMACEN).find((x) => ESTADOS_ALMACEN[x].includes(a.state));
+  return k || (a.country === "US" ? "hazleton" : "");
+}
+
 async function stripe(clave, metodo, ruta, params) {
   const url = `https://api.stripe.com/v1/${ruta}` + (metodo === "GET" && params ? `?${params}` : "");
   const r = await fetch(url, {
@@ -42,8 +56,10 @@ function aPedido(s) {
     cliente: { nombre: sh.name || "", email: pi.receipt_email || (s.customer_details && s.customer_details.email) || "", telefono: sh.phone || "" },
     direccion: [a.line1, a.line2, a.city, a.state, a.postal_code, a.country].filter(Boolean).join(", "),
     estadoUS: a.state || "",
+    ciudad: a.city || "",
     pais: a.country || "",
-    almacen: md.almacen || "",
+    almacen: md.almacen || almacenAuto(a),
+    almacenFijado: Boolean(md.almacen),
     transportista: md.transportista || "",
     rastreo: md.rastreo || "",
     pagoId: pi.id || "",
@@ -73,25 +89,40 @@ async function buscarPedido(clave, numero, email) {
   if (!s) throw no;
   const ped = aPedido(s);
   // datos internos que el cliente no ve (el almacén de salida es solo para el panel)
-  delete ped.pagoId; delete ped.almacen; delete ped.estadoUS;
+  delete ped.pagoId; delete ped.almacen; delete ped.almacenFijado; delete ped.estadoUS; delete ped.ciudad;
   return ped;
 }
 
 // MARCA: lista los últimos pedidos pagados
-async function listarPedidos(clave, limite = 50) {
-  const p = new URLSearchParams({ limit: String(limite), status: "complete" });
-  p.append("expand[]", "data.payment_intent");
-  p.append("expand[]", "data.line_items");
-  const j = await stripe(clave, "GET", "checkout/sessions", p);
-  return j.data.map(aPedido);
+// MARCA: lista todos los pedidos pagados (de 100 en 100, hasta 2.000)
+async function listarPedidos(clave) {
+  const todos = [];
+  let despues = null;
+  for (let pagina = 0; pagina < 20; pagina++) {
+    const p = new URLSearchParams({ limit: "100", status: "complete" });
+    p.append("expand[]", "data.payment_intent");
+    p.append("expand[]", "data.line_items");
+    if (despues) p.set("starting_after", despues);
+    const j = await stripe(clave, "GET", "checkout/sessions", p);
+    todos.push(...j.data.map(aPedido));
+    if (!j.has_more || !j.data.length) break;
+    despues = j.data[j.data.length - 1].id;
+  }
+  return todos;
 }
 
 // Desde dónde se envía cada pedido ("" = sin decidir)
 const ALMACENES = ["", "hazleton", "orlando", "rd"];
 
 // MARCA: cambia estado / transportista / rastreo
-async function actualizarPedido(clave, pagoId, cambios) {
+// usuario: "admin" (todo) o un almacén ("orlando", "hazleton"): solo sus pedidos y no puede moverlos de almacén.
+async function actualizarPedido(clave, pagoId, cambios, usuario = "admin") {
   if (!/^pi_\w+$/.test(String(pagoId))) throw new Error("Pedido no válido.");
+  if (usuario !== "admin") {
+    const s = await sesionDePago(clave, pagoId);
+    if (!s || aPedido(s).almacen !== usuario) throw new Error("Este pedido no es de tu zona.");
+    cambios = { ...cambios, almacen: null };
+  }
   const p = new URLSearchParams();
   if (cambios.estado) {
     if (!ESTADOS[cambios.estado]) throw new Error("Estado no válido.");
@@ -108,7 +139,23 @@ async function actualizarPedido(clave, pagoId, cambios) {
   return { ok: true };
 }
 
-// Contraseña del panel (variable ADMIN_PASSWORD). Comparación segura.
+// Usuarios del panel. Cada uno entra con su contraseña (variables en Vercel):
+//   ADMIN_PASSWORD     → admin: ve todos los pedidos y las ventas de toda la tienda
+//   PASSWORD_ORLANDO   → solo pedidos y ventas de Orlando, FL
+//   PASSWORD_HAZLETON  → solo pedidos y ventas de Hazleton, PA
+const USUARIOS = [
+  { id: "admin", nombre: "Administrador", variable: "ADMIN_PASSWORD" },
+  { id: "orlando", nombre: "Orlando, FL", variable: "PASSWORD_ORLANDO" },
+  { id: "hazleton", nombre: "Hazleton, PA", variable: "PASSWORD_HAZLETON" },
+];
+function usuarioPanel(dada, leerVariable) {
+  dada = String(dada || "").trim();
+  const u = USUARIOS.find((x) => claveAdminValida(dada, String(leerVariable(x.variable) || "").trim()));
+  return u ? { id: u.id, nombre: u.nombre } : null;
+}
+const pedidosDe = (usuario, pedidos) => usuario.id === "admin" ? pedidos : pedidos.filter((p) => p.almacen === usuario.id);
+
+// Comparación segura de contraseñas.
 function claveAdminValida(dada, real) {
   if (!real || !dada) return false;
   const a = crypto.createHash("sha256").update(String(dada)).digest();
@@ -116,4 +163,4 @@ function claveAdminValida(dada, real) {
   return crypto.timingSafeEqual(a, b);
 }
 
-module.exports = { buscarPedido, listarPedidos, actualizarPedido, claveAdminValida, ESTADOS };
+module.exports = { buscarPedido, listarPedidos, actualizarPedido, claveAdminValida, usuarioPanel, pedidosDe, ESTADOS };

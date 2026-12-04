@@ -110,12 +110,29 @@ function armarSesion(body, origen) {
   P.set("metadata[numero]", numero);
   P.set("metadata[pedido]", resumen);
   P.set("metadata[telefono]", e.telefono.trim().slice(0, 40));
+  // Cada prenda por separado ("W01 BLACK M 2"): con esto el inventario se descuenta solo
+  lineas.forEach((l, n) => P.set(`metadata[i${n}]`, `${l.p.id} ${l.colorId} ${l.talla} ${l.cant}`));
   P.numero = numero;
+  P.lineas = lineas;
   return P;
+}
+
+// Revisa que haya unidades de cada prenda antes de cobrar
+async function revisarDisponibilidad(lineas, claveSecreta) {
+  const { disponibleDe } = require("./inventario");
+  const pedidas = {};
+  lineas.forEach((l) => { const k = `${l.p.id}|${l.colorId}|${l.talla}`; pedidas[k] = (pedidas[k] || 0) + l.cant; });
+  for (const l of lineas) {
+    const hay = await disponibleDe(claveSecreta, l.p.id, l.colorId, l.talla);
+    const quiere = pedidas[`${l.p.id}|${l.colorId}|${l.talla}`];
+    if (hay <= 0) throw new Error(`Se agotó: ${l.p.nombre} — ${l.color}, talla ${l.talla}. Quítala de tu selección para continuar.`);
+    if (quiere > hay) throw new Error(`Solo quedan ${hay} de ${l.p.nombre} — ${l.color}, talla ${l.talla}.`);
+  }
 }
 
 async function crearSesion(body, origenPorDefecto, claveSecreta) {
   const params = armarSesion(body, retornoSeguro(body, origenPorDefecto));
+  await revisarDisponibilidad(params.lineas, claveSecreta);
   const r = await fetch("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",
     headers: { Authorization: `Bearer ${claveSecreta}`, "Content-Type": "application/x-www-form-urlencoded" },

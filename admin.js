@@ -3,20 +3,10 @@
   const CONFIG = window.ZEVIX_CONFIG || {};
   const API = (CONFIG.pagoEndpoint || "api/checkout").replace(/checkout$/, "") + "admin";
   const ESTADOS = { pagado: "Pagado", preparando: "Preparando", enviado: "Enviado", entregado: "Entregado", cancelado: "Cancelado" };
-  // Desde dónde sale cada pedido, según el estado del cliente (el almacén más cercano).
-  // Para mover un estado de almacén, cámbialo de lista.
+  // Almacenes. El servidor ya asigna cada pedido a su almacén según el estado del cliente.
   const ALMACENES = { hazleton: "Hazleton, PA", orlando: "Orlando, FL", rd: "República Dominicana" };
-  const ESTADOS_ALMACEN = {
-    orlando: ["FL", "GA", "AL", "SC", "TN", "MS", "LA", "AR", "TX", "OK", "NM", "AZ", "NV", "CA", "HI", "PR"],
-    hazleton: ["PA", "NY", "NJ", "CT", "RI", "MA", "VT", "NH", "ME", "DE", "MD", "DC", "VA", "WV", "NC", "OH", "KY",
-      "MI", "IN", "IL", "WI", "MN", "IA", "MO", "KS", "NE", "SD", "ND", "MT", "WY", "CO", "UT", "ID", "WA", "OR", "AK"],
-  };
-  const sugerirAlmacen = (p) => {
-    if (p.pais === "DO") return "rd";
-    if (p.pais === "PR") return "orlando";
-    const a = Object.keys(ESTADOS_ALMACEN).find((k) => ESTADOS_ALMACEN[k].includes(p.estadoUS));
-    return a || (p.pais === "US" ? "hazleton" : "");
-  };
+  let usuario = { id: "admin", nombre: "Administrador" };
+  const esAdmin = () => usuario.id === "admin";
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const dinero = (n) => `US$ ${Number(n).toFixed(2)}`;
@@ -28,8 +18,8 @@
     setTimeout(() => el.classList.remove("show"), 2200);
   }
 
-  async function llamar(metodo, cuerpo) {
-    const r = await fetch(API, {
+  async function llamar(metodo, cuerpo, extra = "") {
+    const r = await fetch(API + extra, {
       method: metodo,
       headers: { "Content-Type": "application/json", "X-Admin-Clave": clave },
       body: cuerpo ? JSON.stringify(cuerpo) : undefined,
@@ -43,11 +33,11 @@
   function tarjeta(p) {
     const tel = (p.cliente.telefono || "").replace(/\D/g, "");
     const msg = encodeURIComponent(`Hola ${p.cliente.nombre}, te escribimos de ZEVIX sobre tu pedido ${p.numero}.`);
-    const stripe = p.pagoId ? `https://dashboard.stripe.com/${p.prueba ? "test/" : ""}payments/${p.pagoId}` : "";
+    const stripe = p.pagoId && esAdmin() ? `https://dashboard.stripe.com/${p.prueba ? "test/" : ""}payments/${p.pagoId}` : "";
     return `
       <article class="adm-pedido" data-id="${esc(p.pagoId)}">
         <div>
-          <h3>${esc(p.numero || "Sin número (pago antiguo)")}${p.prueba ? '<span class="adm-tag">Prueba</span>' : ""}${(p.almacen || sugerirAlmacen(p)) ? `<span class="adm-tag adm-almacen">Sale desde ${ALMACENES[p.almacen || sugerirAlmacen(p)]}</span>` : ""}</h3>
+          <h3>${esc(p.numero || "Sin número (pago antiguo)")}${p.prueba ? '<span class="adm-tag">Prueba</span>' : ""}${p.almacen && esAdmin() ? `<span class="adm-tag adm-almacen">Sale desde ${ALMACENES[p.almacen]}</span>` : ""}</h3>
           <p>${new Date(p.fecha).toLocaleString("es-DO")} · <strong>${dinero(p.total)}</strong> (envío ${p.envio ? dinero(p.envio) : "gratis"})</p>
           <ul>${p.prendas.map((x) => `<li><strong>${x.cantidad} ×</strong> ${esc(x.nombre)}</li>`).join("")}</ul>
           <p><strong>${esc(p.cliente.nombre)}</strong> · ${esc(p.cliente.email)} · ${esc(p.cliente.telefono)}</p>
@@ -57,12 +47,10 @@
           <label class="cart-field">Estado
             <select name="estado">${Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}"${k === p.estado ? " selected" : ""}>${v}</option>`).join("")}</select>
           </label>
-          <label class="cart-field">Sale desde
-            <select name="almacen">${[["", "Sin decidir"], ...Object.entries(ALMACENES)].map(([k, v]) => {
-              const sel = (p.almacen || sugerirAlmacen(p)) === k;
-              return `<option value="${k}"${sel ? " selected" : ""}>${v}</option>`;
-            }).join("")}</select>
-          </label>
+          ${esAdmin() ? `<label class="cart-field">Sale desde
+            <select name="almacen">${[["", "Sin decidir"], ...Object.entries(ALMACENES)].map(([k, v]) =>
+              `<option value="${k}"${(p.almacen || "") === k ? " selected" : ""}>${v}</option>`).join("")}</select>
+          </label>` : ""}
           <label class="cart-field">Transportista<input name="transportista" value="${esc(p.transportista)}" list="adm-transportistas" placeholder="USPS, UPS, FedEx, DHL, courier local…" /></label>
           <label class="cart-field">Número de rastreo<input name="rastreo" value="${esc(p.rastreo)}" /></label>
           <div class="adm-acciones">
@@ -89,18 +77,24 @@
     $("resumen").innerHTML = Object.entries(FILTROS).map(([k, f]) =>
       `<button type="button" class="adm-filtro${k === filtro ? " activo" : ""}" data-filtro="${k}" aria-pressed="${k === filtro}">
         <b>${pedidos.filter(f.ver).length}</b><span>${f.nombre}</span></button>`).join("") +
-      `<div><b>${dinero(ventas)}</b><span>Ventas</span></div>`;
+      `<div><b>${dinero(ventas)}</b><span>${esAdmin() ? "Ventas de la tienda" : "Mis ventas"}</span></div>`;
     const lista = pedidos.filter(FILTROS[filtro].ver);
     const titulo = filtro === "todos" ? "" :
       `<p class="adm-mostrando">Mostrando: <strong>${FILTROS[filtro].nombre}</strong> (${lista.length}) · <button type="button" data-filtro="todos">Ver todos</button></p>`;
     $("lista").innerHTML = titulo + (lista.length ? lista.map(tarjeta).join("") :
-      `<p class="adm-vacio">${pedidos.length ? "No hay pedidos en este grupo." : "Todavía no hay pedidos pagados con tarjeta."}</p>`);
+      `<p class="adm-vacio">${pedidos.length ? "No hay pedidos en este grupo." : (esAdmin() ? "Todavía no hay pedidos pagados con tarjeta." : "Todavía no hay pedidos para tu zona.")}</p>`);
   }
 
   async function cargar() {
     $("lista").innerHTML = '<p class="adm-vacio">Cargando pedidos…</p>';
     try {
-      ({ pedidos } = await llamar("GET"));
+      const j = await llamar("GET");
+      pedidos = j.pedidos;
+      if (j.usuario) usuario = j.usuario;
+      $("titulo").textContent = esAdmin() ? "Pedidos ZEVIX" : `Pedidos ZEVIX · ${usuario.nombre}`;
+      $("tabs").hidden = !esAdmin();
+      if (!esAdmin()) verPestana("pedidos");
+      else if (pestana === "lugares") pintarLugares();
       pintar();
     } catch (e) {
       $("lista").innerHTML = `<p class="adm-vacio">${esc(e.message)}</p>`;
@@ -132,10 +126,12 @@
     const f = e.target, id = f.closest(".adm-pedido").dataset.id;
     if (!id) return avisar("Este pago no tiene datos de pedido.");
     try {
-      const cambios = { estado: f.estado.value, almacen: f.almacen.value, transportista: f.transportista.value, rastreo: f.rastreo.value };
+      const cambios = { estado: f.estado.value, transportista: f.transportista.value, rastreo: f.rastreo.value };
+      if (f.almacen) cambios.almacen = f.almacen.value;
       await llamar("POST", { pagoId: id, ...cambios });
       const p = pedidos.find((x) => x.pagoId === id);
       if (p) Object.assign(p, cambios);
+      if (p && !esAdmin() && p.almacen !== usuario.id) pedidos = pedidos.filter((x) => x !== p);
       pintar();
       avisar("Pedido actualizado");
     } catch (x) { avisar(x.message); }
@@ -153,5 +149,143 @@
     try { await navigator.clipboard.writeText(b.dataset.copiar); avisar("Dirección copiada"); }
     catch (x) { avisar("No se pudo copiar"); }
   });
+  // ---------- Pestañas (solo administrador: Ventas por lugar e Inventario) ----------
+  let pestana = "pedidos";
+  function verPestana(p) {
+    pestana = p;
+    document.querySelectorAll(".adm-tab").forEach((b) => b.classList.toggle("activo", b.dataset.tab === p));
+    $("vista-pedidos").hidden = p !== "pedidos";
+    $("vista-lugares").hidden = p !== "lugares";
+    $("vista-inventario").hidden = p !== "inventario";
+    if (p === "lugares") pintarLugares();
+    if (p === "inventario") cargarInventario();
+  }
+  $("tabs").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-tab]");
+    if (b && esAdmin()) verPestana(b.dataset.tab);
+  });
+
+  // ---------- Ventas por país y lugar ----------
+  const NOMBRE_PAIS = Object.assign({}, ...(window.ZEVIX_ENVIOS || []).map((z) => z.paises));
+  const ESTADOS_US = window.ZEVIX_ESTADOS_US || {};
+  // Agrupa sin importar mayúsculas, acentos ni espacios ("santo domingo" = "Santo Domingo")
+  const clave_ = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  const bonito = (s) => String(s || "").trim().replace(/\s+/g, " ").toLowerCase().replace(/(^|\s)\S/g, (x) => x.toUpperCase())
+    .replace(/ (De|Del|La|Las|Los|Y) /g, (x) => x.toLowerCase());
+  function pintarLugares() {
+    if (!esAdmin()) return;
+    const validos = pedidos.filter((p) => p.estado !== "cancelado");
+    if (!validos.length) { $("vista-lugares").innerHTML = '<p class="adm-vacio">Todavía no hay ventas.</p>'; return; }
+    const grupos = {};
+    validos.forEach((p) => {
+      const pais = p.pais || "—";
+      const g = (grupos[pais] = grupos[pais] || { n: 0, total: 0, lugares: {} });
+      g.n++; g.total += p.total;
+      const lugarTxt = ESTADOS_US[p.estadoUS] || bonito(p.estadoUS) || "Sin provincia/estado";
+      const l = (g.lugares[clave_(lugarTxt)] = g.lugares[clave_(lugarTxt)] || { nombre: lugarTxt, n: 0, total: 0, ciudades: {} });
+      l.n++; l.total += p.total;
+      const ciudadTxt = bonito(p.ciudad) || "—";
+      const c = (l.ciudades[clave_(ciudadTxt)] = l.ciudades[clave_(ciudadTxt)] || { nombre: ciudadTxt, n: 0, total: 0 });
+      c.n++; c.total += p.total;
+    });
+    const orden = (o) => Object.entries(o).sort((a, b) => b[1].total - a[1].total);
+    const totalTienda = validos.reduce((s, p) => s + p.total, 0);
+    $("vista-lugares").innerHTML = `
+      <p class="adm-nota">Pedidos pagados (sin cancelados): <strong>${validos.length}</strong> · Total: <strong>${dinero(totalTienda)}</strong></p>
+      <div class="adm-bloque"><h3>Por país</h3>
+        <table class="adm-tabla"><tr><th>País</th><th class="num">Pedidos</th><th class="num">Ventas</th><th class="num">% del total</th></tr>
+        ${orden(grupos).map(([k, g]) => `<tr><td>${esc(NOMBRE_PAIS[k] || k)}</td><td class="num">${g.n}</td><td class="num">${dinero(g.total)}</td><td class="num">${Math.round((g.total / totalTienda) * 100)}%</td></tr>`).join("")}
+        </table></div>
+      ${orden(grupos).map(([k, g]) => `
+      <div class="adm-bloque"><h3>${esc(NOMBRE_PAIS[k] || k)} <small>${g.n} pedidos · ${dinero(g.total)}</small></h3>
+        <table class="adm-tabla"><tr><th>${k === "DO" ? "Provincia" : "Estado"} / ciudad</th><th class="num">Pedidos</th><th class="num">Ventas</th></tr>
+        ${orden(g.lugares).map(([, l]) => `<tr><td><strong>${esc(l.nombre)}</strong></td><td class="num">${l.n}</td><td class="num">${dinero(l.total)}</td></tr>
+          ${orden(l.ciudades).map(([, c]) => `<tr class="adm-sub"><td>${esc(c.nombre)}</td><td class="num">${c.n}</td><td class="num">${dinero(c.total)}</td></tr>`).join("")}`).join("")}
+        </table></div>`).join("")}`;
+  }
+
+  // ---------- Inventario (modelo · color · talla) ----------
+  const PRODUCTOS = (window.ZEVIX_PRODUCTOS || []).filter((p) => !p.oculto);
+  const COLORES = window.ZEVIX_COLORES || {};
+  let inv = null;
+  let umbral = 3;
+  async function cargarInventario() {
+    $("vista-inventario").innerHTML = '<p class="adm-vacio">Cargando inventario…</p>';
+    try { inv = await llamar("GET", null, "?inventario=1"); pintarInventario(); }
+    catch (e) { $("vista-inventario").innerHTML = `<p class="adm-vacio">${esc(e.message)}</p>`; }
+  }
+  const celda = (id, c, t) => ((inv.productos[id] || {})[c] || {})[t];
+  function pintarInventario() {
+    const desde = inv.desde ? new Date(inv.desde).toLocaleString("es-DO") : "";
+    $("vista-inventario").innerHTML = `
+      <p class="adm-nota">Escribe cuántas unidades tienes <strong>ahora</strong> de cada talla y dale <strong>Guardar inventario</strong>.
+        Desde ese momento, cada venta se descuenta sola. Cuando una talla llega a 0, en la tienda sale como <strong>Agotado</strong>.
+        Si dejas un modelo vacío, se vende sin límite. ${desde ? `<br>Último conteo guardado: <strong>${esc(desde)}</strong>` : "<br>Todavía no has guardado ningún inventario."}</p>
+      <div class="adm-inv-barra">
+        <span>Marcar en naranja cuando queden</span><input type="number" min="0" id="inv-umbral" value="${umbral}" /><span>o menos</span>
+        <button type="button" class="button button-ghost" id="inv-copiar">Copiar lista para el proveedor</button>
+        <button type="button" class="button button-lime" id="inv-guardar">Guardar inventario</button>
+      </div>
+      <form class="adm-inv" id="inv-form">
+      ${PRODUCTOS.map((p) => {
+        const tiene = Boolean(inv.productos[p.id]);
+        const total = tiene ? p.colores.reduce((s, c) => s + p.tallas.reduce((x, t) => x + ((celda(p.id, c, t) || {}).disponible || 0), 0), 0) : null;
+        return `<div class="adm-bloque"><h3>${esc(p.id)} · ${esc(p.nombre)} <small>${tiene ? `${total} disponibles` : "Sin inventario (se vende sin límite)"}</small></h3>
+          <table class="adm-tabla"><tr><th>Color</th>${p.tallas.map((t) => `<th class="num">${esc(t)}</th>`).join("")}</tr>
+          ${p.colores.map((c) => `<tr><td><span class="color-punto" style="background:${COLORES[c].hex}"></span>${esc(COLORES[c].nombre)}</td>
+            ${p.tallas.map((t) => {
+              const x = celda(p.id, c, t);
+              const clase = x ? (x.disponible <= 0 ? "cero" : x.disponible <= umbral ? "bajo" : "") : "";
+              return `<td class="num ${clase}"><input type="number" min="0" inputmode="numeric" name="${p.id}|${c}|${t}" value="${x ? x.disponible : ""}" placeholder="—" aria-label="${esc(p.nombre)} ${esc(COLORES[c].nombre)} talla ${esc(t)}" />${x && x.vendido ? `<small>vendidas ${x.vendido}</small>` : ""}</td>`;
+            }).join("")}</tr>`).join("")}
+          </table></div>`;
+      }).join("")}
+      </form>`;
+  }
+  function leerFormulario() {
+    const datos = {};
+    const porProducto = {};
+    document.querySelectorAll("#inv-form input").forEach((i) => {
+      const [id, c, t] = i.name.split("|");
+      (porProducto[id] = porProducto[id] || []).push({ c, t, v: i.value.trim() });
+    });
+    for (const [id, celdas] of Object.entries(porProducto)) {
+      if (!celdas.some((x) => x.v !== "")) continue; // modelo vacío = sin límite
+      datos[id] = {};
+      celdas.forEach(({ c, t, v }) => { (datos[id][c] = datos[id][c] || {})[t] = Math.max(0, parseInt(v, 10) || 0); });
+    }
+    return datos;
+  }
+  document.addEventListener("click", async (e) => {
+    if (e.target.closest("#inv-guardar")) {
+      if (!confirm("¿Guardar estas cantidades como el inventario de AHORA? Desde este momento las ventas se descuentan de estos números.")) return;
+      try { inv = await llamar("POST", { inventario: leerFormulario() }, "?inventario=1"); pintarInventario(); avisar("Inventario guardado"); }
+      catch (x) { avisar(x.message); }
+    }
+    if (e.target.closest("#inv-copiar")) {
+      const lineas = [];
+      PRODUCTOS.forEach((p) => p.colores.forEach((c) => {
+        const tallas = p.tallas.filter((t) => { const x = celda(p.id, c, t); return x && x.disponible <= umbral; })
+          .map((t) => `${t}: quedan ${celda(p.id, c, t).disponible}`);
+        if (tallas.length) lineas.push(`${p.id} ${p.nombre} — ${COLORES[c].nombre}: ${tallas.join(", ")}`);
+      }));
+      const texto = lineas.length ? `ZEVIX — por reponer (${umbral} o menos)\n` + lineas.join("\n") : "";
+      if (!texto) return avisar("No hay nada por reponer");
+      try { await navigator.clipboard.writeText(texto); avisar(`Lista copiada (${lineas.length} líneas)`); }
+      catch (x) { avisar("No se pudo copiar"); }
+    }
+  });
+  document.addEventListener("change", (e) => {
+    if (e.target.id === "inv-umbral") {
+      // Solo cambia los colores de aviso, sin borrar lo que estás escribiendo
+      umbral = Math.max(0, parseInt(e.target.value, 10) || 0);
+      document.querySelectorAll("#inv-form input").forEach((i) => {
+        const v = i.value.trim() === "" ? null : parseInt(i.value, 10);
+        i.parentElement.classList.toggle("cero", v !== null && v <= 0);
+        i.parentElement.classList.toggle("bajo", v !== null && v > 0 && v <= umbral);
+      });
+    }
+  });
+
   if (clave) entrar();
 })();
