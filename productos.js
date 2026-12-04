@@ -178,7 +178,7 @@ window.ZEVIX_PRODUCTOS = [
     descripcion: "Calcetines altos con compresión ligera." },
 
   // ---------- ACCESORIOS (aparecen en Hombre y Mujer) ----------
-  { id: "A01", genero: "unisex", categoria: "accesorios", nombre: "Performance Cap", linea: "CORE", etiqueta: "Lanzamiento", precio: 13.99, mercado: 28, colorFoto: "BLACK",
+  { id: "A01", genero: "unisex", categoria: "accesorios", vistas: ["lado"], nombre: "Performance Cap", linea: "CORE", etiqueta: "Lanzamiento", precio: 13.99, mercado: 28, colorFoto: "BLACK",
     descripcion: "Gorra ligera y ajustable con logo bordado." },
 ].map((p) => {
   let colores = PALETA[p.genero].filter((c) => !(p.ajustada && c === "CLOUD"));
