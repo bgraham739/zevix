@@ -185,6 +185,8 @@
       "Thumb hole y construcción pensada en la ejecución.": "Thumbholes and construction built for performance.",
       "Minimal design con un ajuste premium y limpio.": "Minimal design with a clean, premium fit.",
       "Ver mujer": "Shop women",
+      "Ver Flex Cutout Set": "Shop the Flex Cutout Set",
+      "Ver Flex Cutout Set →": "Shop the Flex Cutout Set →",
       "Ver hombre": "Shop men",
       "¿Por qué ZEVIX?": "Why ZEVIX?",
       "Más que ropa, una forma de entrenar y evolucionar.": "More than apparel — a way to train and evolve.",

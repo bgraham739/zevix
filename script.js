@@ -957,6 +957,12 @@
       formPago.requestSubmit();
     });
     revisarRetornoDePago();
+    // El showroom de cada sección avisa cuando agrega a la bolsa o quiere abrirla
+    window.addEventListener("message", (e) => {
+      if (e.origin !== location.origin || !e.data || !e.data.zevix) return;
+      if (e.data.zevix === "bolsa") { seleccion = leer(); pintarSeleccion(); }
+      if (e.data.zevix === "abrir-bolsa") abrir();
+    });
     cargarDisponibilidad();
     cargarResenas();
     document.getElementById("pm-res-form").addEventListener("submit", enviarResena);

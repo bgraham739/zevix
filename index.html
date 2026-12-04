@@ -26,7 +26,7 @@
     href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Raleway:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=202612041337" />
+  <link rel="stylesheet" href="styles.css?v=202612041343" />
 </head>
 <body>
   <header class="site-header">
@@ -116,6 +116,10 @@
           <h2>Activewear premium y compresiva. Segunda piel, cero ruido.</h2>
         </div>
 
+        <div class="showroom-tienda">
+          <iframe src="showroom/?g=women&amp;embed=1" title="Showroom Mujer" loading="lazy"></iframe>
+        </div>
+
         <div class="shop-toolbar"><div class="shop-filters" data-filters="women"></div><p class="shop-count" data-count="women" aria-live="polite"></p></div>
         <div class="catalog-grid shop-grid women-catalog" data-catalog="women">
           <noscript>Activa JavaScript para ver el catálogo.</noscript>
@@ -128,6 +132,10 @@
         <div class="section-header women-header">
           <p class="eyebrow">ZEVIX Hombre</p>
           <h2>Performance para el día a día, con fuerza silenciosa y corte preciso.</h2>
+        </div>
+
+        <div class="showroom-tienda">
+          <iframe src="showroom/?g=men&amp;embed=1" title="Showroom Hombre" loading="lazy"></iframe>
         </div>
 
         <div class="shop-toolbar"><div class="shop-filters" data-filters="men"></div><p class="shop-count" data-count="men" aria-live="polite"></p></div>
@@ -305,9 +313,9 @@
     <section class="section feature-showcase">
       <div class="container feature-grid">
         <div class="feature-media">
-          <div class="feature-image-frame">
-            <img src="img/posts/mujer_01_ZEVIX_Cutout_Set.jpg" alt="ZEVIX Cut-Out Set" loading="lazy" />
-          </div>
+          <a class="feature-image-frame" href="#women" data-ver-producto="W10" aria-label="Ver Flex Cutout Set">
+            <img src="img/fotos/W10.jpg" alt="ZEVIX Flex Cutout Set en Lima ZEVIX" loading="lazy" />
+          </a>
         </div>
 
         <div class="feature-copy">
@@ -326,8 +334,8 @@
           </ul>
 
           <div class="feature-actions">
-            <a href="#women" class="button button-lime">Ver mujer</a>
-            <a href="#men" class="button button-ghost">Ver hombre</a>
+            <a href="#women" class="button button-lime" data-ver-producto="W10">Ver Flex Cutout Set</a>
+            <a href="#women" class="button button-ghost">Ver mujer</a>
           </div>
         </div>
       </div>
@@ -740,9 +748,9 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="i18n.js?v=202612041337"></script>
-  <script src="fichas.js?v=202612041337"></script>
-  <script src="productos.js?v=202612041337"></script>
-  <script src="script.js?v=202612041337"></script>
+  <script src="i18n.js?v=202612041343"></script>
+  <script src="fichas.js?v=202612041343"></script>
+  <script src="productos.js?v=202612041343"></script>
+  <script src="script.js?v=202612041343"></script>
 </body>
 </html>

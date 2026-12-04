@@ -5,9 +5,16 @@
   const CATS = W.ZEVIX_CATEGORIAS || {};
   const CLAVE_BOLSA = "zevix-seleccion";
   const CLAVE_FAV = "zevix-favoritos";
-  const ORDEN = ["W10", "W04", "W05", "W01", "W12", "W02", "W03", "W07", "W11", "W13", "W06", "W08", "W14", "W15", "A01"];
+  // ?g=men → showroom de hombre (por defecto, mujer) · ?embed=1 → dentro de la tienda (sin logo ni idioma propios)
+  const Q = new URLSearchParams(location.search);
+  const GENERO = Q.get("g") === "men" ? "men" : "women";
+  const EMBED = Q.has("embed");
+  if (EMBED) document.documentElement.classList.add("embed");
+  const ORDEN = GENERO === "men"
+    ? ["M01", "M02", "M03", "M04", "M05", "M06", "M07", "M08", "M09", "M10", "M11", "A01"]
+    : ["W10", "W04", "W05", "W01", "W12", "W02", "W03", "W07", "W11", "W13", "W06", "W08", "W14", "W15", "A01"];
   const todos = (W.ZEVIX_PRODUCTOS || [])
-    .filter((p) => !p.oculto && (p.genero === "women" || p.genero === "unisex"))
+    .filter((p) => !p.oculto && (p.genero === GENERO || p.genero === "unisex"))
     .sort((a, b) => (ORDEN.indexOf(a.id) + 99) % 99 - (ORDEN.indexOf(b.id) + 99) % 99);
 
   const $ = (id) => document.getElementById(id);
@@ -166,6 +173,7 @@
     if (ya) ya.cantidad += 1; else bolsa.push({ id: p.id, color: c, talla, cantidad: 1 });
     escribir(CLAVE_BOLSA, bolsa);
     pintarBolsa();
+    if (EMBED && parent !== window) parent.postMessage({ zevix: "bolsa" }, location.origin);
     avisar(`${p.nombre} · ${COLORES[c].nombre} · ${talla} — en tu bolsa`);
   }
 
@@ -195,7 +203,7 @@
       pintarComparar();
     }
     if (a === "compartir") {
-      const url = location.href;
+      const url = EMBED ? new URL(`../?p=${p.id}&c=${colorActual()}`, location.href).href : location.href;
       try {
         if (navigator.share) await navigator.share({ title: `ZEVIX · ${p.nombre}`, url });
         else { await navigator.clipboard.writeText(url); avisar("Enlace copiado"); }
@@ -210,6 +218,7 @@
     clearTimeout(tAviso); tAviso = setTimeout(() => m.classList.remove("ver"), 2200);
   }
   function actualizarUrl() {
+    if (EMBED) return;
     const u = new URL(location.href);
     u.searchParams.set("p", actual().id);
     u.searchParams.set("c", colorActual());
@@ -225,7 +234,7 @@
   // ---------- Inicio ----------
   function iniciar() {
     if (!todos.length) return;
-    const q = new URLSearchParams(location.search);
+    const q = Q;
     const pid = q.get("p"), pc = q.get("c");
     pintarPestanas();
     pintarTarjetas();
@@ -249,6 +258,11 @@
     });
     $("dock-sizes").addEventListener("click", (e) => { const b = e.target.closest("[data-talla]"); if (b) { talla = b.dataset.talla; pintarDock(); } });
     $("add").addEventListener("click", agregar);
+    if (EMBED) document.querySelector(".sr-bag").addEventListener("click", (e) => {
+      if (parent === window) return;
+      e.preventDefault();
+      parent.postMessage({ zevix: "abrir-bolsa" }, location.origin);
+    });
     document.querySelector(".sr-rail").addEventListener("click", (e) => { const b = e.target.closest("[data-accion]"); if (b) accion(b.dataset.accion); });
     $("probar-cerrar").addEventListener("click", () => $("probar-dialog").close());
     addEventListener("keydown", (e) => {

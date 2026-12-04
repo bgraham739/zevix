@@ -213,3 +213,7 @@ a { color: inherit; text-decoration: none; }
 .sr-lang { display: flex; padding: 4px; border-radius: 999px; }
 .sr-lang button { background: none; border: 0; color: inherit; opacity: .6; font: 700 .72rem "Inter", sans-serif; padding: 7px 9px; border-radius: 999px; cursor: pointer; }
 .sr-lang button.activo { background: var(--lime, #c6ff00); color: #000; opacity: 1; }
+
+/* Dentro de la tienda (?embed=1): sin logo ni idioma propios; la tienda ya los tiene */
+.embed .sr-brand, .embed .sr-lang { display: none; }
+.embed .sr-top::before { content: ""; }  /* ocupa el lugar del logo */
