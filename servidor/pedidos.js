@@ -41,6 +41,9 @@ function aPedido(s) {
     resumen: md.pedido || (s.metadata && s.metadata.pedido) || "",
     cliente: { nombre: sh.name || "", email: pi.receipt_email || (s.customer_details && s.customer_details.email) || "", telefono: sh.phone || "" },
     direccion: [a.line1, a.line2, a.city, a.state, a.postal_code, a.country].filter(Boolean).join(", "),
+    estadoUS: a.state || "",
+    pais: a.country || "",
+    almacen: md.almacen || "",
     transportista: md.transportista || "",
     rastreo: md.rastreo || "",
     pagoId: pi.id || "",
@@ -69,7 +72,8 @@ async function buscarPedido(clave, numero, email) {
   const s = await sesionDePago(clave, pi.id);
   if (!s) throw no;
   const ped = aPedido(s);
-  delete ped.pagoId; // datos internos que el cliente no necesita
+  // datos internos que el cliente no ve (el almacén de salida es solo para el panel)
+  delete ped.pagoId; delete ped.almacen; delete ped.estadoUS;
   return ped;
 }
 
@@ -82,6 +86,9 @@ async function listarPedidos(clave, limite = 50) {
   return j.data.map(aPedido);
 }
 
+// Desde dónde se envía cada pedido ("" = sin decidir)
+const ALMACENES = ["", "hazleton", "orlando", "rd"];
+
 // MARCA: cambia estado / transportista / rastreo
 async function actualizarPedido(clave, pagoId, cambios) {
   if (!/^pi_\w+$/.test(String(pagoId))) throw new Error("Pedido no válido.");
@@ -89,6 +96,10 @@ async function actualizarPedido(clave, pagoId, cambios) {
   if (cambios.estado) {
     if (!ESTADOS[cambios.estado]) throw new Error("Estado no válido.");
     p.set("metadata[estado]", cambios.estado);
+  }
+  if (cambios.almacen != null) {
+    if (!ALMACENES.includes(cambios.almacen)) throw new Error("Almacén no válido.");
+    p.set("metadata[almacen]", cambios.almacen);
   }
   if (cambios.transportista != null) p.set("metadata[transportista]", String(cambios.transportista).slice(0, 60));
   if (cambios.rastreo != null) p.set("metadata[rastreo]", String(cambios.rastreo).slice(0, 80));

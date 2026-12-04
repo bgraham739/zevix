@@ -3,6 +3,10 @@
   const CONFIG = window.ZEVIX_CONFIG || {};
   const API = (CONFIG.pagoEndpoint || "api/checkout").replace(/checkout$/, "") + "admin";
   const ESTADOS = { pagado: "Pagado", preparando: "Preparando", enviado: "Enviado", entregado: "Entregado", cancelado: "Cancelado" };
+  // Desde dónde sale el pedido. Sugerencia por estado: sur y suroeste → Orlando; el resto de EE.UU. → Hazleton.
+  const ALMACENES = { hazleton: "Hazleton, PA", orlando: "Orlando, FL", rd: "República Dominicana" };
+  const SUR = ["FL", "GA", "AL", "SC", "MS", "LA", "TX", "AR", "OK", "TN", "NM", "AZ", "CA", "NV", "HI"];
+  const sugerirAlmacen = (p) => p.pais === "DO" ? "rd" : p.pais === "PR" || SUR.includes(p.estadoUS) ? "orlando" : p.pais === "US" ? "hazleton" : "";
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const dinero = (n) => `US$ ${Number(n).toFixed(2)}`;
@@ -37,11 +41,17 @@
           <p>${new Date(p.fecha).toLocaleString("es-DO")} · <strong>${dinero(p.total)}</strong> (envío ${p.envio ? dinero(p.envio) : "gratis"})</p>
           <ul>${p.prendas.map((x) => `<li><strong>${x.cantidad} ×</strong> ${esc(x.nombre)}</li>`).join("")}</ul>
           <p><strong>${esc(p.cliente.nombre)}</strong> · ${esc(p.cliente.email)} · ${esc(p.cliente.telefono)}</p>
-          <p>${esc(p.direccion)}</p>
+          <p>${esc(p.direccion)} ${p.direccion ? `<button type="button" class="adm-copiar" data-copiar="${esc(`${p.cliente.nombre}\n${p.direccion}`)}">Copiar dirección</button>` : ""}</p>
         </div>
         <form class="adm-form">
           <label class="cart-field">Estado
             <select name="estado">${Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}"${k === p.estado ? " selected" : ""}>${v}</option>`).join("")}</select>
+          </label>
+          <label class="cart-field">Sale desde
+            <select name="almacen">${[["", "Sin decidir"], ...Object.entries(ALMACENES)].map(([k, v]) => {
+              const sel = (p.almacen || sugerirAlmacen(p)) === k;
+              return `<option value="${k}"${sel ? " selected" : ""}>${v}${!p.almacen && k && sel ? " (sugerido)" : ""}</option>`;
+            }).join("")}</select>
           </label>
           <label class="cart-field">Transportista<input name="transportista" value="${esc(p.transportista)}" list="adm-transportistas" placeholder="USPS, UPS, FedEx, DHL, courier local…" /></label>
           <label class="cart-field">Número de rastreo<input name="rastreo" value="${esc(p.rastreo)}" /></label>
@@ -96,9 +106,16 @@
     const f = e.target, id = f.closest(".adm-pedido").dataset.id;
     if (!id) return avisar("Este pago no tiene datos de pedido.");
     try {
-      await llamar("POST", { pagoId: id, estado: f.estado.value, transportista: f.transportista.value, rastreo: f.rastreo.value });
+      await llamar("POST", { pagoId: id, estado: f.estado.value, almacen: f.almacen.value, transportista: f.transportista.value, rastreo: f.rastreo.value });
       avisar("Pedido actualizado");
     } catch (x) { avisar(x.message); }
+  });
+  // Copiar nombre + dirección para pegarlos al comprar la etiqueta (Pirate Ship, USPS…)
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-copiar]");
+    if (!b) return;
+    try { await navigator.clipboard.writeText(b.dataset.copiar); avisar("Dirección copiada"); }
+    catch (x) { avisar("No se pudo copiar"); }
   });
   if (clave) entrar();
 })();

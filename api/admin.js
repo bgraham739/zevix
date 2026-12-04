@@ -14,8 +14,8 @@ module.exports = async (req, res) => {
   try {
     if (req.method === "GET") return res.status(200).json({ pedidos: await listarPedidos(clave) });
     if (req.method === "POST") {
-      const { pagoId, estado, transportista, rastreo } = cuerpo(req);
-      return res.status(200).json(await actualizarPedido(clave, pagoId, { estado, transportista, rastreo }));
+      const { pagoId, estado, almacen, transportista, rastreo } = cuerpo(req);
+      return res.status(200).json(await actualizarPedido(clave, pagoId, { estado, almacen, transportista, rastreo }));
     }
     res.status(405).json({ error: "Método no permitido" });
   } catch (e) {
