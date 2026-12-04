@@ -204,7 +204,6 @@
   .barra { padding: 10px; text-align: center; font-family: Arial, sans-serif; }
   .barra button { font: 700 14px Arial; padding: 8px 16px; cursor: pointer; }
 </style></head><body>
-<div class="barra no-print"><button onclick="print()">Imprimir</button> <small>Tamaño 4 × 6 pulgadas (etiqueta térmica). En papel carta sale arriba a la izquierda: recórtala.</small></div>
 <div class="et">
   <div class="top">
     <div class="logo">ZEVIX<small>PERFORMANCE WEAR</small></div>
@@ -226,7 +225,6 @@
   <ul>${(p.prendas || []).map((x) => `<li>☐ ${x.cantidad} × ${esc(x.nombre)}</li>`).join("")}</ul>
   <div class="pie">Gracias por entrenar con ZEVIX · TRAIN. PUSH. EVOLVE.</div>
 </div>
-<script>window.onload = () => setTimeout(() => print(), 300);<\/script>
 </body></html>`;
   }
   document.addEventListener("click", (e) => {
@@ -234,11 +232,26 @@
     if (!b) return;
     const p = pedidos.find((x) => (x.pagoId || x.numero) === b.dataset.etiqueta);
     if (!p) return;
-    const w = window.open("", "_blank", "width=480,height=760");
-    if (!w) return avisar("Permite las ventanas emergentes para imprimir");
-    w.document.write(etiquetaHTML(p));
-    w.document.close();
+    // Vista previa dentro del panel; se imprime solo al tocar "Imprimir"
+    $("etiqueta-titulo").textContent = `Etiqueta · ${p.numero || ""}`;
+    $("etiqueta-marco").srcdoc = etiquetaHTML(p);
+    $("etiqueta-modal").showModal();
+    ajustarVistaEtiqueta();
   });
+  $("etiqueta-imprimir").addEventListener("click", () => {
+    const w = $("etiqueta-marco").contentWindow;
+    w.focus(); w.print();
+  });
+  // En pantallas estrechas la etiqueta (4 × 6 in) se encoge para verse completa
+  function ajustarVistaEtiqueta() {
+    const caja = $("etiqueta-vista"), marco = $("etiqueta-marco");
+    const k = Math.min(1, caja.clientWidth / marco.offsetWidth);
+    marco.style.transform = k < 1 ? `scale(${k})` : "";
+    caja.style.height = `${marco.offsetHeight * k}px`;
+  }
+  window.addEventListener("resize", () => { if ($("etiqueta-modal").open) ajustarVistaEtiqueta(); });
+  $("etiqueta-cerrar").addEventListener("click", () => $("etiqueta-modal").close());
+  $("etiqueta-modal").addEventListener("click", (e) => { if (e.target === $("etiqueta-modal")) $("etiqueta-modal").close(); });
 
   // ---------- Pestañas (solo administrador: Ventas por lugar e Inventario) ----------
   let pestana = "pedidos";

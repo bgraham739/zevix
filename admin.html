@@ -7,7 +7,7 @@
   <title>ZEVIX · Pedidos</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=202612032253" />
+  <link rel="stylesheet" href="styles.css?v=202612032306" />
   <style>
     body { min-height: 100vh; }
     .adm { width: min(1100px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 60px; }
@@ -42,6 +42,14 @@
     .adm-zona-btn { border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 999px; padding: 9px 16px; font: 800 0.72rem "Montserrat", sans-serif; letter-spacing: 0.06em; cursor: pointer; }
     .adm-zona-btn:hover { border-color: var(--lime); }
     .adm-zona-btn.activo { background: var(--lime); color: #000; border-color: var(--lime); }
+    .adm-et-modal { border: 1px solid var(--line); border-radius: 18px; background: var(--panel); color: var(--text); padding: 18px; width: min(460px, calc(100% - 24px)); }
+    .adm-et-modal::backdrop { background: rgba(0, 0, 0, 0.7); }
+    .adm-et-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .adm-et-head h2 { font: 900 1.05rem "Montserrat", sans-serif; }
+    .adm-et-x { background: none; border: 1px solid var(--line); color: var(--text); width: 34px; height: 34px; border-radius: 10px; font-size: 1.2rem; cursor: pointer; }
+    .adm-et-vista { width: 100%; max-width: 4in; margin: 0 auto 12px; overflow: hidden; border-radius: 6px; background: #fff; }
+    #etiqueta-marco { display: block; width: 4in; height: 6in; border: 0; background: #fff; transform-origin: 0 0; }
+    .adm-et-acciones { justify-content: center; }
     .adm-tabs { display: flex; gap: 6px; margin-bottom: 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
     .adm-tabs[hidden] { display: none; }
     .adm-tab { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); font: 800 0.72rem "Montserrat", sans-serif; letter-spacing: 0.1em; text-transform: uppercase; padding: 10px 12px; cursor: pointer; }
@@ -111,9 +119,20 @@
       <div id="vista-inventario" hidden></div>
     </section>
   </main>
+  <dialog class="adm-et-modal" id="etiqueta-modal" aria-labelledby="etiqueta-titulo">
+    <div class="adm-et-head">
+      <h2 id="etiqueta-titulo">Etiqueta</h2>
+      <button type="button" class="adm-et-x" id="etiqueta-cerrar" aria-label="Cerrar">×</button>
+    </div>
+    <p class="adm-nota">Vista previa · tamaño 4 × 6 pulgadas (impresora de etiquetas). En papel carta sale arriba a la izquierda: recórtala.</p>
+    <div class="adm-et-vista" id="etiqueta-vista"><iframe id="etiqueta-marco" title="Vista previa de la etiqueta"></iframe></div>
+    <div class="adm-acciones adm-et-acciones">
+      <button type="button" class="button button-lime" id="etiqueta-imprimir">Imprimir</button>
+    </div>
+  </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="productos.js?v=202612032253"></script>
-  <script src="admin.js?v=202612032253"></script>
+  <script src="productos.js?v=202612032306"></script>
+  <script src="admin.js?v=202612032306"></script>
   <datalist id="adm-transportistas"><option value="USPS"><option value="UPS"><option value="FedEx"><option value="DHL"><option value="Courier local"></datalist>
 </body>
 </html>

@@ -50,6 +50,8 @@ function armarSesion(body, origen) {
   const req = ["nombre", "email", "telefono", "pais", "linea1", "ciudad", "provincia"];
   for (const k of req) if (!String(e[k] || "").trim()) throw new Error("Faltan datos de la dirección de envío.");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e.email)) throw new Error("Revisa el correo electrónico.");
+  // Solo enviamos a República Dominicana, Estados Unidos y Puerto Rico
+  if (!["DO", "US", "PR"].includes(e.pais)) throw new Error("Por ahora solo enviamos a República Dominicana, Estados Unidos y Puerto Rico.");
   const zona = W.ZEVIX_ENVIOS.find((z) => z.paises[e.pais]);
   if (!zona) throw new Error("Todavía no enviamos a ese país con pago en línea.");
   const prov = String(e.provincia).trim();

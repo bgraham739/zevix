@@ -456,6 +456,9 @@
   function ajustarDireccion() {
     const form = document.getElementById("pago-tarjeta");
     const pais = form.pais.value;
+    // Primero el país; después aparecen los demás datos
+    document.getElementById("envio-datos").hidden = !pais;
+    ocultarConfirmacion();
     const campo = document.getElementById("campo-provincia");
     const actual = form.provincia;
     const previo = actual.value;
@@ -494,14 +497,36 @@
   function llenarPaises() {
     const sel = document.getElementById("envio-pais");
     if (!sel || sel.options.length) return;
-    sel.innerHTML =
-      `<option value="">Elige tu país</option>` +
-      ENVIOS.map(
-        (z) => `<optgroup label="${escapar(z.nombre)}">${Object.entries(z.paises)
-          .map(([c, n]) => `<option value="${c}">${escapar(n)}</option>`)
-          .join("")}</optgroup>`
-      ).join("") +
-      `<option value="OTRO">Otro país (todavía no enviamos)</option>`;
+    // Solo enviamos a República Dominicana, Estados Unidos y Puerto Rico
+    const PAISES_ENVIO = [["DO", "República Dominicana"], ["US", "Estados Unidos"], ["PR", "Puerto Rico"]];
+    sel.innerHTML = `<option value="">${escapar(t("Elige el país"))}</option>` +
+      PAISES_ENVIO.map(([c, n]) => `<option value="${c}">${escapar(t(n))}</option>`).join("");
+  }
+
+  // Paso de revisión: el cliente confirma su dirección antes de ir al pago
+  let direccionConfirmada = false;
+  function ocultarConfirmacion() {
+    direccionConfirmada = false;
+    document.getElementById("confirmar-dir").hidden = true;
+    document.getElementById("pago-btn").hidden = false;
+  }
+  function mostrarConfirmacion(form) {
+    const f = (n) => form[n].value.trim();
+    const pais = f("pais");
+    const usa = pais === "US" || pais === "PR";
+    const prov = pais === "US" ? f("provincia") : f("provincia");
+    const lineaCiudad = usa ? `${f("ciudad")}, ${prov} ${f("postal")}` : [f("ciudad"), prov, f("postal")].filter(Boolean).join(", ");
+    const nombrePais = { DO: "República Dominicana", US: "Estados Unidos", PR: "Puerto Rico" }[pais] || pais;
+    document.getElementById("confirmar-caja").innerHTML = `
+      <strong>${escapar(f("nombre"))}</strong><br>
+      ${escapar(f("linea1"))}${f("linea2") ? `<br>${escapar(f("linea2"))}` : ""}<br>
+      ${escapar(lineaCiudad)}<br>
+      <strong>${escapar(t(nombrePais))}</strong><br>
+      <small>Tel. ${escapar(f("telefono"))} · ${escapar(f("email"))}</small>`;
+    document.getElementById("pago-btn").hidden = true;
+    const box = document.getElementById("confirmar-dir");
+    box.hidden = false;
+    box.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
   function pintarResumenPago() {
@@ -532,8 +557,9 @@
     const btn = document.getElementById("pago-btn");
     err.textContent = "";
     if (!seleccion.length) return;
-    if (form.pais.value === "OTRO") {
-      err.textContent = "Todavía no enviamos a ese país.";
+    if (!["DO", "US", "PR"].includes(form.pais.value)) {
+      form.pais.focus();
+      err.textContent = t("Elige el país de envío.");
       return;
     }
     const faltan = [...form.querySelectorAll("[required]")].filter((c) => !c.value.trim());
@@ -558,6 +584,8 @@
       err.textContent = t("Escribe la dirección exacta: número y calle.");
       return;
     }
+    if (!direccionConfirmada) { mostrarConfirmacion(form); return; }
+    direccionConfirmada = false;
     const datos = Object.fromEntries(new FormData(form).entries());
     try { sessionStorage.setItem("zevix-pais-pago", datos.pais); } catch (x) { /* nada */ }
     btn.disabled = true;
@@ -572,7 +600,7 @@
       if (r.ok && res.clientSecret) {
         await abrirPagoIntegrado(res.clientSecret, res.numero);
         btn.disabled = false;
-        btn.textContent = "Pagar con tarjeta";
+        btn.textContent = t("Continuar al pago");
         return;
       }
       if (r.ok && res.url) {
@@ -587,7 +615,7 @@
       err.textContent = "No pudimos conectar con el pago. Revisa tu internet e intenta de nuevo.";
     }
     btn.disabled = false;
-    btn.textContent = "Pagar con tarjeta";
+    btn.textContent = t("Continuar al pago");
   }
 
   // Pago integrado: el formulario de Stripe dentro de una ventana de ZEVIX
@@ -823,6 +851,14 @@
     pintarResumenPago();
     formPago.addEventListener("submit", pagarConTarjeta);
     formPago.pais.addEventListener("change", ajustarDireccion);
+    formPago.addEventListener("input", (e) => { if (e.target.name !== "pais") ocultarConfirmacion(); });
+    document.getElementById("confirmar-corregir").addEventListener("click", () => { ocultarConfirmacion(); formPago.linea1.focus(); });
+    document.getElementById("confirmar-ok").addEventListener("click", () => {
+      direccionConfirmada = true;
+      document.getElementById("confirmar-dir").hidden = true;
+      document.getElementById("pago-btn").hidden = false;
+      formPago.requestSubmit();
+    });
     revisarRetornoDePago();
     cargarDisponibilidad();
     const pm = document.getElementById("producto-modal");

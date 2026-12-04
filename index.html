@@ -26,7 +26,7 @@
     href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Raleway:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=202612032253" />
+  <link rel="stylesheet" href="styles.css?v=202612032306" />
 </head>
 <body>
   <header class="site-header">
@@ -514,7 +514,7 @@
           </details>
           <details class="faq-item">
             <summary>¿Hacen envíos?</summary>
-            <p>Sí. En República Dominicana el envío es gratis en Santo Domingo y el Distrito Nacional, y cuesta RD$300 al resto del país. A Estados Unidos y Puerto Rico cuesta US$5.99 y es gratis en pedidos desde US$75 (necesitamos la dirección exacta con ZIP). También enviamos a Latinoamérica, Canadá y España.</p>
+            <p>Sí. En República Dominicana el envío es gratis en Santo Domingo y el Distrito Nacional, y cuesta RD$300 al resto del país. A Estados Unidos y Puerto Rico cuesta US$5.99 y es gratis en pedidos desde US$75 (necesitamos la dirección exacta con ZIP).</p>
           </details>
           <details class="faq-item">
             <summary>¿Puedo cambiar la talla?</summary>
@@ -575,10 +575,11 @@
 
         <form class="pay-panel" id="pago-tarjeta" novalidate>
           <p class="pay-title">Dirección de envío</p>
+          <label class="cart-field">¿A qué país enviamos tu pedido? *<select name="pais" id="envio-pais" autocomplete="country" required></select></label>
+          <div class="envio-datos" id="envio-datos" hidden>
           <label class="cart-field">Nombre y apellido *<input name="nombre" type="text" autocomplete="name" required /></label>
           <label class="cart-field">Correo electrónico *<input name="email" type="email" autocomplete="email" required /></label>
           <label class="cart-field">Teléfono / WhatsApp *<input name="telefono" type="tel" autocomplete="tel" required /></label>
-          <label class="cart-field">País *<select name="pais" id="envio-pais" autocomplete="country" required></select></label>
           <label class="cart-field"><span id="lbl-linea1">Dirección (calle, número, edificio) *</span><input name="linea1" type="text" autocomplete="address-line1" required /></label>
           <label class="cart-field"><span id="lbl-linea2">Apartamento, sector o referencia</span><input name="linea2" type="text" autocomplete="address-line2" /></label>
           <div class="cart-row">
@@ -594,9 +595,19 @@
             <div class="pay-sum-total"><span>Total</span><strong id="sum-total"></strong></div>
             <small id="sum-dias"></small>
           </div>
+          <div class="confirmar-dir" id="confirmar-dir" hidden>
+            <p class="confirmar-tit">Revisa tu dirección antes de pagar</p>
+            <p class="confirmar-txt">Enviaremos tu pedido exactamente a esta dirección. Si algo está mal, el paquete puede retrasarse o perderse.</p>
+            <div class="confirmar-caja" id="confirmar-caja"></div>
+            <div class="confirmar-botones">
+              <button type="button" class="button button-ghost" id="confirmar-corregir">Corregir</button>
+              <button type="button" class="button button-lime" id="confirmar-ok">Está correcta · Pagar</button>
+            </div>
+          </div>
           <p class="card-msg error" id="pago-error" aria-live="polite"></p>
-          <button type="submit" class="button button-lime cart-send" id="pago-btn">Pagar con tarjeta</button>
+          <button type="submit" class="button button-lime cart-send" id="pago-btn">Continuar al pago</button>
           <p class="cart-note">Se abrirá una ventana de pago seguro (procesado por Stripe) dentro de la tienda. ZEVIX no ve ni guarda los datos de tu tarjeta.</p>
+          </div>
         </form>
       </div>
     </aside>
@@ -694,9 +705,9 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="i18n.js?v=202612032253"></script>
-  <script src="fichas.js?v=202612032253"></script>
-  <script src="productos.js?v=202612032253"></script>
-  <script src="script.js?v=202612032253"></script>
+  <script src="i18n.js?v=202612032306"></script>
+  <script src="fichas.js?v=202612032306"></script>
+  <script src="productos.js?v=202612032306"></script>
+  <script src="script.js?v=202612032306"></script>
 </body>
 </html>

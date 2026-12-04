@@ -211,8 +211,8 @@
       "Con tarjeta de crédito o débito aquí mismo en la tienda (pago seguro con Stripe). El envío se paga junto con la compra.":
         "By credit or debit card right here in the store (secure payment by Stripe). Shipping is paid together with your purchase.",
       "¿Hacen envíos?": "Do you ship?",
-      "Sí. En República Dominicana el envío es gratis en Santo Domingo y el Distrito Nacional, y cuesta RD$300 al resto del país. A Estados Unidos y Puerto Rico cuesta US$5.99 y es gratis en pedidos desde US$75 (necesitamos la dirección exacta con ZIP). También enviamos a Latinoamérica, Canadá y España.":
-        "Yes. In the Dominican Republic shipping is free in Santo Domingo and the Distrito Nacional, and RD$300 to the rest of the country. Shipping to the United States and Puerto Rico is US$5.99, free on orders of US$75 or more (we need your exact address with ZIP code). We also ship to Latin America, Canada and Spain.",
+      "Sí. En República Dominicana el envío es gratis en Santo Domingo y el Distrito Nacional, y cuesta RD$300 al resto del país. A Estados Unidos y Puerto Rico cuesta US$5.99 y es gratis en pedidos desde US$75 (necesitamos la dirección exacta con ZIP).":
+        "Yes. In the Dominican Republic shipping is free in Santo Domingo and the Distrito Nacional, and RD$300 to the rest of the country. Shipping to the United States and Puerto Rico is US$5.99, free on orders of US$75 or more (we need your exact address with ZIP code).",
       "¿Puedo cambiar la talla?": "Can I exchange the size?",
       "Sí. Escríbenos por WhatsApp y te indicamos cómo hacer el cambio. La prenda debe estar sin uso y con su etiqueta.":
         "Yes. Message us on WhatsApp and we’ll tell you how. The item must be unworn and with its tag.",
@@ -294,6 +294,16 @@
       "Cargando el pago seguro…": "Loading secure payment…",
       "¡Gracias por tu compra!": "Thank you for your purchase!",
       "Recibimos tu pago. Te enviamos la confirmación por correo.": "We received your payment. We sent the confirmation to your email.",
+      "¿A qué país enviamos tu pedido? *": "Which country are we shipping to? *",
+      "Elige el país": "Choose the country",
+      "Puerto Rico": "Puerto Rico",
+      "Elige el país de envío.": "Choose the shipping country.",
+      "Continuar al pago": "Continue to payment",
+      "Revisa tu dirección antes de pagar": "Check your address before paying",
+      "Enviaremos tu pedido exactamente a esta dirección. Si algo está mal, el paquete puede retrasarse o perderse.": "We’ll ship your order exactly to this address. If something is wrong, the package may be delayed or lost.",
+      "Corregir": "Edit",
+      "Está correcta · Pagar": "It’s correct · Pay",
+      "Por ahora solo enviamos a República Dominicana, Estados Unidos y Puerto Rico.": "For now we only ship to the Dominican Republic, the United States and Puerto Rico.",
       "Coordinar mi entrega por WhatsApp": "Arrange my delivery on WhatsApp",
       "Todavía no enviamos a ese país.": "We don’t ship to that country yet.",
       "Agotado": "Sold out",
