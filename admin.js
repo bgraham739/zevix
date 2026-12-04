@@ -64,25 +64,41 @@
       </article>`;
   }
 
+  // Recuadros del resumen: al hacer clic filtran la lista
+  const FILTROS = {
+    todos: { nombre: "Pedidos", ver: () => true },
+    despachar: { nombre: "Por despachar", ver: (p) => p.estado === "pagado" || p.estado === "preparando" },
+    camino: { nombre: "En camino", ver: (p) => p.estado === "enviado" },
+    entregados: { nombre: "Entregados", ver: (p) => p.estado === "entregado" },
+    cancelados: { nombre: "Cancelados", ver: (p) => p.estado === "cancelado" },
+  };
+  let pedidos = [], filtro = "todos";
+
+  function pintar() {
+    const ventas = pedidos.filter((p) => p.estado !== "cancelado").reduce((s, p) => s + p.total, 0);
+    $("resumen").innerHTML = Object.entries(FILTROS).map(([k, f]) =>
+      `<button type="button" class="adm-filtro${k === filtro ? " activo" : ""}" data-filtro="${k}" aria-pressed="${k === filtro}">
+        <b>${pedidos.filter(f.ver).length}</b><span>${f.nombre}</span></button>`).join("") +
+      `<div><b>${dinero(ventas)}</b><span>Ventas</span></div>`;
+    const lista = pedidos.filter(FILTROS[filtro].ver);
+    const titulo = filtro === "todos" ? "" :
+      `<p class="adm-mostrando">Mostrando: <strong>${FILTROS[filtro].nombre}</strong> (${lista.length}) · <button type="button" data-filtro="todos">Ver todos</button></p>`;
+    $("lista").innerHTML = titulo + (lista.length ? lista.map(tarjeta).join("") :
+      `<p class="adm-vacio">${pedidos.length ? "No hay pedidos en este grupo." : "Todavía no hay pedidos pagados con tarjeta."}</p>`);
+  }
+
   async function cargar() {
     $("lista").innerHTML = '<p class="adm-vacio">Cargando pedidos…</p>';
     try {
-      const { pedidos } = await llamar("GET");
-      const cuenta = (e) => pedidos.filter((p) => p.estado === e).length;
-      const ventas = pedidos.filter((p) => p.estado !== "cancelado").reduce((s, p) => s + p.total, 0);
-      $("resumen").innerHTML = `
-        <div><b>${pedidos.length}</b><span>Pedidos</span></div>
-        <div><b>${cuenta("pagado") + cuenta("preparando")}</b><span>Por despachar</span></div>
-        <div><b>${cuenta("enviado")}</b><span>En camino</span></div>
-        <div><b>${dinero(ventas)}</b><span>Ventas</span></div>`;
-      $("lista").innerHTML = pedidos.length ? pedidos.map(tarjeta).join("") : '<p class="adm-vacio">Todavía no hay pedidos pagados con tarjeta.</p>';
+      ({ pedidos } = await llamar("GET"));
+      pintar();
     } catch (e) {
       $("lista").innerHTML = `<p class="adm-vacio">${esc(e.message)}</p>`;
     }
   }
 
   function entrar() {
-    $("login").hidden = true; $("panel").hidden = false; cargar();
+    $("login").hidden = true; $("clave").value = ""; $("panel").hidden = false; cargar();
   }
   function salir() {
     clave = ""; try { sessionStorage.removeItem("zevix-admin"); } catch (e) { /* nada */ }
@@ -106,9 +122,19 @@
     const f = e.target, id = f.closest(".adm-pedido").dataset.id;
     if (!id) return avisar("Este pago no tiene datos de pedido.");
     try {
-      await llamar("POST", { pagoId: id, estado: f.estado.value, almacen: f.almacen.value, transportista: f.transportista.value, rastreo: f.rastreo.value });
+      const cambios = { estado: f.estado.value, almacen: f.almacen.value, transportista: f.transportista.value, rastreo: f.rastreo.value };
+      await llamar("POST", { pagoId: id, ...cambios });
+      const p = pedidos.find((x) => x.pagoId === id);
+      if (p) Object.assign(p, cambios);
+      pintar();
       avisar("Pedido actualizado");
     } catch (x) { avisar(x.message); }
+  });
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-filtro]");
+    if (!b) return;
+    filtro = b.dataset.filtro; pintar();
+    $("lista").scrollIntoView({ behavior: "smooth", block: "start" });
   });
   // Copiar nombre + dirección para pegarlos al comprar la etiqueta (Pirate Ship, USPS…)
   document.addEventListener("click", async (e) => {
