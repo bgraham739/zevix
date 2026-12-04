@@ -3,10 +3,20 @@
   const CONFIG = window.ZEVIX_CONFIG || {};
   const API = (CONFIG.pagoEndpoint || "api/checkout").replace(/checkout$/, "") + "admin";
   const ESTADOS = { pagado: "Pagado", preparando: "Preparando", enviado: "Enviado", entregado: "Entregado", cancelado: "Cancelado" };
-  // Desde dónde sale el pedido. Sugerencia por estado: sur y suroeste → Orlando; el resto de EE.UU. → Hazleton.
+  // Desde dónde sale cada pedido, según el estado del cliente (el almacén más cercano).
+  // Para mover un estado de almacén, cámbialo de lista.
   const ALMACENES = { hazleton: "Hazleton, PA", orlando: "Orlando, FL", rd: "República Dominicana" };
-  const SUR = ["FL", "GA", "AL", "SC", "MS", "LA", "TX", "AR", "OK", "TN", "NM", "AZ", "CA", "NV", "HI"];
-  const sugerirAlmacen = (p) => p.pais === "DO" ? "rd" : p.pais === "PR" || SUR.includes(p.estadoUS) ? "orlando" : p.pais === "US" ? "hazleton" : "";
+  const ESTADOS_ALMACEN = {
+    orlando: ["FL", "GA", "AL", "SC", "TN", "MS", "LA", "AR", "TX", "OK", "NM", "AZ", "NV", "CA", "HI", "PR"],
+    hazleton: ["PA", "NY", "NJ", "CT", "RI", "MA", "VT", "NH", "ME", "DE", "MD", "DC", "VA", "WV", "NC", "OH", "KY",
+      "MI", "IN", "IL", "WI", "MN", "IA", "MO", "KS", "NE", "SD", "ND", "MT", "WY", "CO", "UT", "ID", "WA", "OR", "AK"],
+  };
+  const sugerirAlmacen = (p) => {
+    if (p.pais === "DO") return "rd";
+    if (p.pais === "PR") return "orlando";
+    const a = Object.keys(ESTADOS_ALMACEN).find((k) => ESTADOS_ALMACEN[k].includes(p.estadoUS));
+    return a || (p.pais === "US" ? "hazleton" : "");
+  };
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const dinero = (n) => `US$ ${Number(n).toFixed(2)}`;
@@ -37,7 +47,7 @@
     return `
       <article class="adm-pedido" data-id="${esc(p.pagoId)}">
         <div>
-          <h3>${esc(p.numero || "Sin número (pago antiguo)")}${p.prueba ? '<span class="adm-tag">Prueba</span>' : ""}</h3>
+          <h3>${esc(p.numero || "Sin número (pago antiguo)")}${p.prueba ? '<span class="adm-tag">Prueba</span>' : ""}${(p.almacen || sugerirAlmacen(p)) ? `<span class="adm-tag adm-almacen">Sale desde ${ALMACENES[p.almacen || sugerirAlmacen(p)]}</span>` : ""}</h3>
           <p>${new Date(p.fecha).toLocaleString("es-DO")} · <strong>${dinero(p.total)}</strong> (envío ${p.envio ? dinero(p.envio) : "gratis"})</p>
           <ul>${p.prendas.map((x) => `<li><strong>${x.cantidad} ×</strong> ${esc(x.nombre)}</li>`).join("")}</ul>
           <p><strong>${esc(p.cliente.nombre)}</strong> · ${esc(p.cliente.email)} · ${esc(p.cliente.telefono)}</p>
@@ -50,7 +60,7 @@
           <label class="cart-field">Sale desde
             <select name="almacen">${[["", "Sin decidir"], ...Object.entries(ALMACENES)].map(([k, v]) => {
               const sel = (p.almacen || sugerirAlmacen(p)) === k;
-              return `<option value="${k}"${sel ? " selected" : ""}>${v}${!p.almacen && k && sel ? " (sugerido)" : ""}</option>`;
+              return `<option value="${k}"${sel ? " selected" : ""}>${v}</option>`;
             }).join("")}</select>
           </label>
           <label class="cart-field">Transportista<input name="transportista" value="${esc(p.transportista)}" list="adm-transportistas" placeholder="USPS, UPS, FedEx, DHL, courier local…" /></label>

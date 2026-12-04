@@ -7,7 +7,7 @@
   <title>ZEVIX · Pedidos</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=202612032120" />
+  <link rel="stylesheet" href="styles.css?v=202612032200" />
   <style>
     body { min-height: 100vh; }
     .adm { width: min(1100px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 60px; }
@@ -36,6 +36,7 @@
     .adm-acciones { display: flex; gap: 8px; flex-wrap: wrap; }
     .adm-acciones a, .adm-acciones button { font-size: 0.62rem; padding: 10px 14px; cursor: pointer; border: 0; font-family: inherit; }
     .adm-tag { display: inline-block; font: 800 0.62rem "Montserrat", sans-serif; padding: 3px 8px; border-radius: 999px; background: var(--lime-soft); color: var(--lime); text-transform: uppercase; letter-spacing: 0.08em; margin-left: 6px; }
+    .adm-almacen { background: rgba(255, 255, 255, 0.08); color: var(--text); }
     .adm-vacio { color: var(--muted); text-align: center; padding: 40px; border: 1px dashed var(--line); border-radius: 18px; }
     @media (max-width: 760px) { .adm-pedido { grid-template-columns: 1fr; } .adm-resumen { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   </style>
@@ -63,8 +64,8 @@
     </section>
   </main>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="productos.js?v=202612032120"></script>
-  <script src="admin.js?v=202612032120"></script>
+  <script src="productos.js?v=202612032200"></script>
+  <script src="admin.js?v=202612032200"></script>
   <datalist id="adm-transportistas"><option value="USPS"><option value="UPS"><option value="FedEx"><option value="DHL"><option value="Courier local"></datalist>
 </body>
 </html>
