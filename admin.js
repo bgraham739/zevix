@@ -6,6 +6,10 @@
   // Almacenes. El servidor ya asigna cada pedido a su almacén según el estado del cliente.
   const ALMACENES = { hazleton: "Hazleton, PA", orlando: "Orlando, FL", rd: "República Dominicana" };
   let usuario = { id: "admin", nombre: "Administrador" };
+  // El administrador puede ver el panel de una sola zona (como lo ve esa zona) o de todas
+  let zonaVista = "todas";
+  const NOMBRE_ZONA = { todas: "Todas las zonas", rd: "RD", hazleton: "PA · Hazleton", orlando: "FL · Orlando" };
+  const visibles = () => (usuario.id === "admin" && zonaVista !== "todas" ? pedidos.filter((p) => (p.almacen || "") === zonaVista) : pedidos);
   const esAdmin = () => usuario.id === "admin";
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -55,6 +59,7 @@
           <label class="cart-field">Número de rastreo<input name="rastreo" value="${esc(p.rastreo)}" /></label>
           <div class="adm-acciones">
             <button class="button button-lime" type="submit">Guardar</button>
+            <button class="button button-ghost" type="button" data-etiqueta="${esc(p.pagoId || p.numero)}">Imprimir etiqueta</button>
             ${tel ? `<a class="button button-ghost" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${msg}">WhatsApp cliente</a>` : ""}
             ${stripe ? `<a class="button button-ghost" target="_blank" rel="noopener" href="${stripe}">Ver en Stripe</a>` : ""}
           </div>
@@ -72,13 +77,20 @@
   };
   let pedidos = [], filtro = "todos";
 
+  function pintarZonas() {
+    $("zonas").hidden = !esAdmin();
+    $("zonas").innerHTML = Object.entries(NOMBRE_ZONA).map(([k, v]) =>
+      `<button type="button" class="adm-zona-btn${k === zonaVista ? " activo" : ""}" data-zona="${k}" aria-pressed="${k === zonaVista}">${v}</button>`).join("");
+    $("titulo").textContent = !esAdmin() ? `Pedidos ZEVIX · ${usuario.nombre}` : zonaVista === "todas" ? "Pedidos ZEVIX" : `Pedidos ZEVIX · ${NOMBRE_ZONA[zonaVista]}`;
+  }
   function pintar() {
-    const ventas = pedidos.filter((p) => p.estado !== "cancelado").reduce((s, p) => s + p.total, 0);
+    const ps = visibles();
+    const ventas = ps.filter((p) => p.estado !== "cancelado").reduce((s, p) => s + p.total, 0);
     $("resumen").innerHTML = Object.entries(FILTROS).map(([k, f]) =>
       `<button type="button" class="adm-filtro${k === filtro ? " activo" : ""}" data-filtro="${k}" aria-pressed="${k === filtro}">
-        <b>${pedidos.filter(f.ver).length}</b><span>${f.nombre}</span></button>`).join("") +
-      `<div><b>${dinero(ventas)}</b><span>${esAdmin() ? "Ventas de la tienda" : "Mis ventas"}</span></div>`;
-    const lista = pedidos.filter(FILTROS[filtro].ver);
+        <b>${ps.filter(f.ver).length}</b><span>${f.nombre}</span></button>`).join("") +
+      `<div><b>${dinero(ventas)}</b><span>${!esAdmin() ? "Mis ventas" : zonaVista === "todas" ? "Ventas de la tienda" : `Ventas ${NOMBRE_ZONA[zonaVista]}`}</span></div>`;
+    const lista = ps.filter(FILTROS[filtro].ver);
     const titulo = filtro === "todos" ? "" :
       `<p class="adm-mostrando">Mostrando: <strong>${FILTROS[filtro].nombre}</strong> (${lista.length}) · <button type="button" data-filtro="todos">Ver todos</button></p>`;
     $("lista").innerHTML = titulo + (lista.length ? lista.map(tarjeta).join("") :
@@ -91,7 +103,7 @@
       const j = await llamar("GET");
       pedidos = j.pedidos;
       if (j.usuario) usuario = j.usuario;
-      $("titulo").textContent = esAdmin() ? "Pedidos ZEVIX" : `Pedidos ZEVIX · ${usuario.nombre}`;
+      pintarZonas();
       $("tabs").hidden = !esAdmin();
       if (!esAdmin()) verPestana("pedidos");
       else if (pestana === "lugares") pintarLugares();
@@ -149,6 +161,85 @@
     try { await navigator.clipboard.writeText(b.dataset.copiar); avisar("Dirección copiada"); }
     catch (x) { avisar("No se pudo copiar"); }
   });
+  // ---------- Etiqueta de envío (4 × 6 pulgadas) ----------
+  // Remitente: ZEVIX y el almacén desde donde sale. Para poner la dirección completa de cada almacén, escríbela aquí.
+  const REMITENTE = {
+    hazleton: ["Hazleton, PA", "United States"],
+    orlando: ["Orlando, FL", "United States"],
+    rd: ["Santo Domingo", "República Dominicana"],
+    "": ["República Dominicana"],
+  };
+  const PAISES = Object.assign({}, ...(window.ZEVIX_ENVIOS || []).map((z) => z.paises));
+  function etiquetaHTML(p) {
+    const C = window.ZEVIX_CONFIG || {};
+    const d = p.dir || {};
+    const usa = d.pais === "US" || d.pais === "PR";
+    const lineaCiudad = usa ? `${d.ciudad}, ${d.estado} ${d.postal}` : [d.ciudad, d.estado, d.postal].filter(Boolean).join(", ");
+    const tel = String(C.whatsapp || "").replace(/^1?(\d{3})(\d{3})(\d{4})$/, "+1 $1-$2-$3");
+    const unidades = (p.prendas || []).reduce((s, x) => s + (x.cantidad || 0), 0);
+    const de = REMITENTE[p.almacen || ""] || REMITENTE[""];
+    return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Etiqueta ${esc(p.numero)}</title>
+<style>
+  @page { size: 4in 6in; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #000; background: #fff; }
+  .et { width: 4in; height: 6in; padding: 0.18in; display: flex; flex-direction: column; gap: 0.1in; border: 1px dashed #bbb; }
+  @media print { .et { border: 0; } .no-print { display: none; } }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #000; padding-bottom: 0.08in; }
+  .logo { font: 900 26px/1 Arial Black, Arial, sans-serif; letter-spacing: 2px; }
+  .logo small { display: block; font: 700 7px Arial, sans-serif; letter-spacing: 2.5px; margin-top: 3px; }
+  .num { text-align: right; font-size: 9px; }
+  .num b { display: block; font-size: 15px; letter-spacing: 0.5px; }
+  .de { font-size: 9px; line-height: 1.35; }
+  .tit { font: 800 8px Arial, sans-serif; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 2px; }
+  .para { border: 3px solid #000; border-radius: 6px; padding: 0.12in; }
+  .para .nom { font: 900 19px/1.15 Arial, sans-serif; text-transform: uppercase; }
+  .para .dir { font: 700 15px/1.3 Arial, sans-serif; margin-top: 4px; }
+  .para .pais { font: 900 15px Arial, sans-serif; text-transform: uppercase; margin-top: 2px; }
+  .para .tel { font-size: 11px; margin-top: 5px; }
+  .info { display: flex; justify-content: space-between; font-size: 9px; border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 0; }
+  .info b { font-size: 11px; }
+  ul { list-style: none; font-size: 8.5px; line-height: 1.35; flex: 1; overflow: hidden; }
+  .pie { text-align: center; font-size: 8px; border-top: 3px solid #000; padding-top: 4px; }
+  .barra { padding: 10px; text-align: center; font-family: Arial, sans-serif; }
+  .barra button { font: 700 14px Arial; padding: 8px 16px; cursor: pointer; }
+</style></head><body>
+<div class="barra no-print"><button onclick="print()">Imprimir</button> <small>Tamaño 4 × 6 pulgadas (etiqueta térmica). En papel carta sale arriba a la izquierda: recórtala.</small></div>
+<div class="et">
+  <div class="top">
+    <div class="logo">ZEVIX<small>PERFORMANCE WEAR</small></div>
+    <div class="num">PEDIDO<b>${esc(p.numero || "")}</b>${new Date(p.fecha).toLocaleDateString("es-DO")}</div>
+  </div>
+  <div class="de"><div class="tit">De / From</div>
+    <strong>ZEVIX Performance Wear</strong><br>${de.map(esc).join("<br>")}${tel ? `<br>Tel. ${esc(tel)}` : ""}${C.instagram ? ` · @${esc(C.instagram)}` : ""}</div>
+  <div class="para"><div class="tit">Para / Ship to</div>
+    <div class="nom">${esc(p.cliente.nombre)}</div>
+    <div class="dir">${esc(d.linea1)}${d.linea2 ? `<br>${esc(d.linea2)}` : ""}<br>${esc(lineaCiudad)}</div>
+    <div class="pais">${esc(PAISES[d.pais] || d.pais || "")}</div>
+    ${p.cliente.telefono ? `<div class="tel">Tel. ${esc(p.cliente.telefono)}</div>` : ""}
+  </div>
+  <div class="info">
+    <span>Contenido<br><b>${unidades} prenda${unidades === 1 ? "" : "s"}</b></span>
+    <span>Sale desde<br><b>${esc(ALMACENES[p.almacen] || "—")}</b></span>
+    <span>${p.rastreo ? `Rastreo ${esc(p.transportista || "")}<br><b>${esc(p.rastreo)}</b>` : `Envío<br><b>${p.envio ? "Pagado" : "Gratis"}</b>`}</span>
+  </div>
+  <ul>${(p.prendas || []).map((x) => `<li>☐ ${x.cantidad} × ${esc(x.nombre)}</li>`).join("")}</ul>
+  <div class="pie">Gracias por entrenar con ZEVIX · TRAIN. PUSH. EVOLVE.</div>
+</div>
+<script>window.onload = () => setTimeout(() => print(), 300);<\/script>
+</body></html>`;
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-etiqueta]");
+    if (!b) return;
+    const p = pedidos.find((x) => (x.pagoId || x.numero) === b.dataset.etiqueta);
+    if (!p) return;
+    const w = window.open("", "_blank", "width=480,height=760");
+    if (!w) return avisar("Permite las ventanas emergentes para imprimir");
+    w.document.write(etiquetaHTML(p));
+    w.document.close();
+  });
+
   // ---------- Pestañas (solo administrador: Ventas por lugar e Inventario) ----------
   let pestana = "pedidos";
   function verPestana(p) {
@@ -160,6 +251,13 @@
     if (p === "lugares") pintarLugares();
     if (p === "inventario") cargarInventario();
   }
+  $("zonas").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-zona]");
+    if (!b || !esAdmin()) return;
+    zonaVista = b.dataset.zona;
+    pintarZonas(); pintar();
+    if (pestana === "lugares") pintarLugares();
+  });
   $("tabs").addEventListener("click", (e) => {
     const b = e.target.closest("[data-tab]");
     if (b && esAdmin()) verPestana(b.dataset.tab);
@@ -190,7 +288,7 @@
   }
   function pintarLugares() {
     if (!esAdmin()) return;
-    const delPeriodo = pedidos.filter(enPeriodo);
+    const delPeriodo = visibles().filter(enPeriodo);
     const validos = delPeriodo.filter((p) => p.estado !== "cancelado");
     const totalTienda = validos.reduce((s, p) => s + p.total, 0);
     const orden = (o) => Object.entries(o).sort((a, b) => b[1].total - a[1].total);
@@ -216,14 +314,14 @@
       const unidades = Object.values(prendas).reduce((s, q) => s + q.n, 0);
       return { ...z, n: ok.length, total, unidades, despachar: cuenta("pagado", "preparando"), camino: cuenta("enviado"),
         entregados: cuenta("entregado"), cancelados: cuenta("cancelado"), lugares, prendas };
-    }).filter((z) => z.id || z.n || z.cancelados);
+    }).filter((z) => (zonaVista === "todas" ? z.id || z.n || z.cancelados : z.id === zonaVista));
     const pct = (x) => (totalTienda ? Math.round((x / totalTienda) * 100) : 0);
     $("vista-lugares").innerHTML = `
       <div class="adm-inv-barra">
         <span>Periodo:</span>
         ${Object.entries(PERIODOS).map(([k, v]) => `<button type="button" class="adm-tab${k === periodo ? " activo" : ""}" data-periodo="${k}">${v}</button>`).join("")}
       </div>
-      <p class="adm-nota">Total de la tienda (${PERIODOS[periodo].toLowerCase()}): <strong>${dinero(totalTienda)}</strong> en <strong>${validos.length}</strong> pedidos (sin cancelados).</p>
+      <p class="adm-nota">${zonaVista === "todas" ? "Total de la tienda" : `Total ${esc(NOMBRE_ZONA[zonaVista])}`} (${PERIODOS[periodo].toLowerCase()}): <strong>${dinero(totalTienda)}</strong> en <strong>${validos.length}</strong> pedidos (sin cancelados).</p>
       <div class="adm-zonas">
         ${zonas.map((z) => `
         <div class="adm-zona">

@@ -55,6 +55,7 @@ function aPedido(s) {
     resumen: md.pedido || (s.metadata && s.metadata.pedido) || "",
     cliente: { nombre: sh.name || "", email: pi.receipt_email || (s.customer_details && s.customer_details.email) || "", telefono: sh.phone || "" },
     direccion: [a.line1, a.line2, a.city, a.state, a.postal_code, a.country].filter(Boolean).join(", "),
+    dir: { linea1: a.line1 || "", linea2: a.line2 || "", ciudad: a.city || "", estado: a.state || "", postal: a.postal_code || "", pais: a.country || "" },
     estadoUS: a.state || "",
     ciudad: a.city || "",
     pais: a.country || "",
