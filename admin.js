@@ -172,37 +172,94 @@
   const clave_ = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
   const bonito = (s) => String(s || "").trim().replace(/\s+/g, " ").toLowerCase().replace(/(^|\s)\S/g, (x) => x.toUpperCase())
     .replace(/ (De|Del|La|Las|Los|Y) /g, (x) => x.toLowerCase());
+  // Zonas de venta: cada demarcación con sus resultados (RD, Hazleton PA, Orlando FL; "Otros países" si aplica)
+  const ZONAS = [
+    { id: "rd", nombre: "República Dominicana", corto: "RD" },
+    { id: "hazleton", nombre: "Hazleton, PA", corto: "PA" },
+    { id: "orlando", nombre: "Orlando, FL", corto: "FL" },
+    { id: "", nombre: "Otros países", corto: "Otros" },
+  ];
+  let periodo = "todo";
+  const PERIODOS = { todo: "Todo", mes: "Este mes", d30: "Últimos 30 días", d7: "Últimos 7 días" };
+  function enPeriodo(p) {
+    const f = new Date(p.fecha), hoy = new Date();
+    if (periodo === "mes") return f.getFullYear() === hoy.getFullYear() && f.getMonth() === hoy.getMonth();
+    if (periodo === "d30") return hoy - f <= 30 * 864e5;
+    if (periodo === "d7") return hoy - f <= 7 * 864e5;
+    return true;
+  }
   function pintarLugares() {
     if (!esAdmin()) return;
-    const validos = pedidos.filter((p) => p.estado !== "cancelado");
-    if (!validos.length) { $("vista-lugares").innerHTML = '<p class="adm-vacio">Todavía no hay ventas.</p>'; return; }
-    const grupos = {};
-    validos.forEach((p) => {
-      const pais = p.pais || "—";
-      const g = (grupos[pais] = grupos[pais] || { n: 0, total: 0, lugares: {} });
-      g.n++; g.total += p.total;
-      const lugarTxt = ESTADOS_US[p.estadoUS] || bonito(p.estadoUS) || "Sin provincia/estado";
-      const l = (g.lugares[clave_(lugarTxt)] = g.lugares[clave_(lugarTxt)] || { nombre: lugarTxt, n: 0, total: 0, ciudades: {} });
-      l.n++; l.total += p.total;
-      const ciudadTxt = bonito(p.ciudad) || "—";
-      const c = (l.ciudades[clave_(ciudadTxt)] = l.ciudades[clave_(ciudadTxt)] || { nombre: ciudadTxt, n: 0, total: 0 });
-      c.n++; c.total += p.total;
-    });
-    const orden = (o) => Object.entries(o).sort((a, b) => b[1].total - a[1].total);
+    const delPeriodo = pedidos.filter(enPeriodo);
+    const validos = delPeriodo.filter((p) => p.estado !== "cancelado");
     const totalTienda = validos.reduce((s, p) => s + p.total, 0);
+    const orden = (o) => Object.entries(o).sort((a, b) => b[1].total - a[1].total);
+    const zonas = ZONAS.map((z) => {
+      const todos = delPeriodo.filter((p) => (ALMACENES[p.almacen] ? p.almacen : "") === z.id);
+      const ok = todos.filter((p) => p.estado !== "cancelado");
+      const total = ok.reduce((s, p) => s + p.total, 0);
+      const cuenta = (...e) => todos.filter((p) => e.includes(p.estado)).length;
+      const lugares = {}, prendas = {};
+      ok.forEach((p) => {
+        const lugarTxt = ESTADOS_US[p.estadoUS] || bonito(p.estadoUS) || "Sin provincia/estado";
+        const l = (lugares[clave_(lugarTxt)] = lugares[clave_(lugarTxt)] || { nombre: lugarTxt, n: 0, total: 0, ciudades: {} });
+        l.n++; l.total += p.total;
+        const ciudadTxt = bonito(p.ciudad) || "—";
+        const c = (l.ciudades[clave_(ciudadTxt)] = l.ciudades[clave_(ciudadTxt)] || { nombre: ciudadTxt, n: 0, total: 0 });
+        c.n++; c.total += p.total;
+        (p.prendas || []).forEach((x) => {
+          const k = String(x.nombre || "");
+          const q = (prendas[k] = prendas[k] || { nombre: k, n: 0, total: 0 });
+          q.n += x.cantidad || 0; q.total += x.total || 0;
+        });
+      });
+      const unidades = Object.values(prendas).reduce((s, q) => s + q.n, 0);
+      return { ...z, n: ok.length, total, unidades, despachar: cuenta("pagado", "preparando"), camino: cuenta("enviado"),
+        entregados: cuenta("entregado"), cancelados: cuenta("cancelado"), lugares, prendas };
+    }).filter((z) => z.id || z.n || z.cancelados);
+    const pct = (x) => (totalTienda ? Math.round((x / totalTienda) * 100) : 0);
     $("vista-lugares").innerHTML = `
-      <p class="adm-nota">Pedidos pagados (sin cancelados): <strong>${validos.length}</strong> · Total: <strong>${dinero(totalTienda)}</strong></p>
-      <div class="adm-bloque"><h3>Por país</h3>
-        <table class="adm-tabla"><tr><th>País</th><th class="num">Pedidos</th><th class="num">Ventas</th><th class="num">% del total</th></tr>
-        ${orden(grupos).map(([k, g]) => `<tr><td>${esc(NOMBRE_PAIS[k] || k)}</td><td class="num">${g.n}</td><td class="num">${dinero(g.total)}</td><td class="num">${Math.round((g.total / totalTienda) * 100)}%</td></tr>`).join("")}
-        </table></div>
-      ${orden(grupos).map(([k, g]) => `
-      <div class="adm-bloque"><h3>${esc(NOMBRE_PAIS[k] || k)} <small>${g.n} pedidos · ${dinero(g.total)}</small></h3>
-        <table class="adm-tabla"><tr><th>${k === "DO" ? "Provincia" : "Estado"} / ciudad</th><th class="num">Pedidos</th><th class="num">Ventas</th></tr>
-        ${orden(g.lugares).map(([, l]) => `<tr><td><strong>${esc(l.nombre)}</strong></td><td class="num">${l.n}</td><td class="num">${dinero(l.total)}</td></tr>
-          ${orden(l.ciudades).map(([, c]) => `<tr class="adm-sub"><td>${esc(c.nombre)}</td><td class="num">${c.n}</td><td class="num">${dinero(c.total)}</td></tr>`).join("")}`).join("")}
-        </table></div>`).join("")}`;
+      <div class="adm-inv-barra">
+        <span>Periodo:</span>
+        ${Object.entries(PERIODOS).map(([k, v]) => `<button type="button" class="adm-tab${k === periodo ? " activo" : ""}" data-periodo="${k}">${v}</button>`).join("")}
+      </div>
+      <p class="adm-nota">Total de la tienda (${PERIODOS[periodo].toLowerCase()}): <strong>${dinero(totalTienda)}</strong> en <strong>${validos.length}</strong> pedidos (sin cancelados).</p>
+      <div class="adm-zonas">
+        ${zonas.map((z) => `
+        <div class="adm-zona">
+          <span class="adm-zona-tag">${esc(z.corto)}</span>
+          <h3>${esc(z.nombre)}</h3>
+          <b>${dinero(z.total)}</b>
+          <div class="adm-barra"><i style="width:${pct(z.total)}%"></i></div>
+          <small>${pct(z.total)}% de las ventas</small>
+          <dl>
+            <dt>Pedidos</dt><dd>${z.n}</dd>
+            <dt>Prendas vendidas</dt><dd>${z.unidades}</dd>
+            <dt>Ticket promedio</dt><dd>${z.n ? dinero(z.total / z.n) : "—"}</dd>
+            <dt>Por despachar</dt><dd>${z.despachar}</dd>
+            <dt>En camino</dt><dd>${z.camino}</dd>
+            <dt>Entregados</dt><dd>${z.entregados}</dd>
+            <dt>Cancelados</dt><dd>${z.cancelados}</dd>
+          </dl>
+        </div>`).join("")}
+      </div>
+      ${zonas.filter((z) => z.n).map((z) => `
+      <div class="adm-bloque"><h3>${esc(z.nombre)} <small>${z.n} pedidos · ${dinero(z.total)}</small></h3>
+        <div class="adm-dos">
+          <table class="adm-tabla"><tr><th>${z.id === "rd" ? "Provincia" : "Estado"} / ciudad</th><th class="num">Pedidos</th><th class="num">Ventas</th></tr>
+          ${orden(z.lugares).map(([, l]) => `<tr><td><strong>${esc(l.nombre)}</strong></td><td class="num">${l.n}</td><td class="num">${dinero(l.total)}</td></tr>
+            ${orden(l.ciudades).map(([, c]) => `<tr class="adm-sub"><td>${esc(c.nombre)}</td><td class="num">${c.n}</td><td class="num">${dinero(c.total)}</td></tr>`).join("")}`).join("")}
+          </table>
+          <table class="adm-tabla"><tr><th>Lo más vendido</th><th class="num">Unid.</th><th class="num">Ventas</th></tr>
+          ${Object.values(z.prendas).sort((a, b) => b.n - a.n).slice(0, 10).map((q) => `<tr><td>${esc(q.nombre)}</td><td class="num">${q.n}</td><td class="num">${dinero(q.total)}</td></tr>`).join("")}
+          </table>
+        </div>
+      </div>`).join("")}`;
   }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-periodo]");
+    if (b) { periodo = b.dataset.periodo; pintarLugares(); }
+  });
 
   // ---------- Inventario (modelo · color · talla) ----------
   const PRODUCTOS = (window.ZEVIX_PRODUCTOS || []).filter((p) => !p.oculto);
