@@ -7,7 +7,7 @@
   <title>ZEVIX · Pedidos</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=202612032306" />
+  <link rel="stylesheet" href="styles.css?v=202612041317" />
   <style>
     body { min-height: 100vh; }
     .adm { width: min(1100px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 60px; }
@@ -52,6 +52,14 @@
     .adm-et-acciones { justify-content: center; }
     .adm-tabs { display: flex; gap: 6px; margin-bottom: 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
     .adm-tabs[hidden] { display: none; }
+    .adm-res { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: grid; gap: 6px; }
+    .adm-res.pendiente { border-color: var(--lime); }
+    .adm-res-top { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 0.82rem; color: var(--muted); }
+    .adm-res-top strong { color: var(--text); }
+    .adm-res-est { color: var(--lime); letter-spacing: 1px; }
+    .adm-res p { margin: 0; }
+    .adm-res-acc { display: flex; gap: 8px; flex-wrap: wrap; }
+    .adm-res-filtros { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
     .adm-tab { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); font: 800 0.72rem "Montserrat", sans-serif; letter-spacing: 0.1em; text-transform: uppercase; padding: 10px 12px; cursor: pointer; }
     .adm-tab.activo { color: var(--lime); border-color: var(--lime); }
     .adm-tabla { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
@@ -110,6 +118,7 @@
         <button type="button" class="adm-tab activo" data-tab="pedidos">Pedidos</button>
         <button type="button" class="adm-tab" data-tab="lugares">Ventas por zona</button>
         <button type="button" class="adm-tab" data-tab="inventario">Inventario</button>
+        <button type="button" class="adm-tab" data-tab="resenas">Reseñas</button>
       </nav>
       <div id="vista-pedidos">
         <div class="adm-resumen" id="resumen"></div>
@@ -117,6 +126,7 @@
       </div>
       <div id="vista-lugares" hidden></div>
       <div id="vista-inventario" hidden></div>
+      <div id="vista-resenas" hidden></div>
     </section>
   </main>
   <dialog class="adm-et-modal" id="etiqueta-modal" aria-labelledby="etiqueta-titulo">
@@ -131,8 +141,8 @@
     </div>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="productos.js?v=202612032306"></script>
-  <script src="admin.js?v=202612032306"></script>
+  <script src="productos.js?v=202612041317"></script>
+  <script src="admin.js?v=202612041317"></script>
   <datalist id="adm-transportistas"><option value="USPS"><option value="UPS"><option value="FedEx"><option value="DHL"><option value="Courier local"></datalist>
 </body>
 </html>

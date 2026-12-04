@@ -26,7 +26,7 @@
     href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Raleway:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=202612032306" />
+  <link rel="stylesheet" href="styles.css?v=202612041317" />
 </head>
 <body>
   <header class="site-header">
@@ -531,6 +531,17 @@
         </div>
       </div>
     </section>
+
+    <section id="resenas" class="section resenas-section" hidden>
+      <div class="container">
+        <div class="section-header narrow">
+          <p class="eyebrow">Reseñas</p>
+          <h2>Lo que dicen quienes ya entrenan con ZEVIX</h2>
+          <p class="resenas-prom" id="resenas-prom"></p>
+        </div>
+        <div class="resenas-grid" id="resenas-grid"></div>
+      </div>
+    </section>
   </main>
 
   <footer id="contact" class="site-footer">
@@ -639,6 +650,30 @@
           <div class="pm-combina-lista"></div>
         </div>
         <dl class="pm-ficha"></dl>
+        <div class="pm-resenas" id="pm-resenas">
+          <div class="pm-res-head">
+            <span class="option-label">Reseñas</span>
+            <span class="pm-res-prom" id="pm-res-prom"></span>
+          </div>
+          <div class="pm-res-lista" id="pm-res-lista"></div>
+          <button type="button" class="pm-res-abrir" id="pm-res-abrir">Escribir una reseña</button>
+          <form class="pm-res-form" id="pm-res-form" hidden novalidate>
+            <p class="pm-res-nota">Solo para compras verificadas: usa el número de pedido y el correo de tu compra.</p>
+            <div class="pm-estrellas" role="radiogroup" aria-label="Calificación">
+              <button type="button" data-estrella="1" aria-label="1 estrella">★</button>
+              <button type="button" data-estrella="2" aria-label="2 estrellas">★</button>
+              <button type="button" data-estrella="3" aria-label="3 estrellas">★</button>
+              <button type="button" data-estrella="4" aria-label="4 estrellas">★</button>
+              <button type="button" data-estrella="5" aria-label="5 estrellas">★</button>
+            </div>
+            <input name="numero" autocomplete="off" placeholder="Número de pedido (ZX-…)" aria-label="Número de pedido" />
+            <input name="email" type="email" autocomplete="email" placeholder="Correo de tu compra" aria-label="Correo de tu compra" />
+            <input name="nombre" maxlength="40" autocomplete="given-name" placeholder="Tu nombre (opcional)" aria-label="Tu nombre" />
+            <textarea name="texto" rows="3" maxlength="400" placeholder="¿Qué te pareció? Ajuste, tela, talla…" aria-label="Tu reseña"></textarea>
+            <button type="submit" class="button button-lime" id="pm-res-enviar">Enviar reseña</button>
+            <p class="pm-res-msg" id="pm-res-msg" role="status" aria-live="polite"></p>
+          </form>
+        </div>
         <button type="button" class="pm-compartir" id="pm-compartir">Compartir esta prenda</button>
       </div>
     </div>
@@ -705,9 +740,9 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="i18n.js?v=202612032306"></script>
-  <script src="fichas.js?v=202612032306"></script>
-  <script src="productos.js?v=202612032306"></script>
-  <script src="script.js?v=202612032306"></script>
+  <script src="i18n.js?v=202612041317"></script>
+  <script src="fichas.js?v=202612041317"></script>
+  <script src="productos.js?v=202612041317"></script>
+  <script src="script.js?v=202612041317"></script>
 </body>
 </html>

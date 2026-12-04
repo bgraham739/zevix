@@ -261,9 +261,60 @@
     $("vista-pedidos").hidden = p !== "pedidos";
     $("vista-lugares").hidden = p !== "lugares";
     $("vista-inventario").hidden = p !== "inventario";
+    $("vista-resenas").hidden = p !== "resenas";
     if (p === "lugares") pintarLugares();
     if (p === "inventario") cargarInventario();
+    if (p === "resenas") cargarResenas();
   }
+
+  // ---------- Reseñas de clientes (solo administrador) ----------
+  const ESTADO_RES = { p: "Pendiente", a: "Publicada", o: "Oculta" };
+  let resenas = [];
+  let filtroRes = "p";
+  async function cargarResenas() {
+    $("vista-resenas").innerHTML = '<p class="adm-vacio">Cargando reseñas…</p>';
+    try { resenas = (await llamar("GET", null, "?resenas=1")).resenas || []; pintarResenas(); }
+    catch (e) { $("vista-resenas").innerHTML = `<p class="adm-vacio">${esc(e.message)}</p>`; }
+  }
+  function pintarResenas() {
+    const nombre = (id) => (PRODUCTOS.find((p) => p.id === id) || {}).nombre || id;
+    const cuenta = (k) => resenas.filter((r) => r.estado === k).length;
+    const lista = resenas.filter((r) => filtroRes === "todas" || r.estado === filtroRes);
+    $("vista-resenas").innerHTML = `
+      <p class="adm-nota">Solo pueden opinar clientes con un pedido real (número + correo). Las reseñas nuevas llegan como <strong>Pendiente</strong>:
+        toca <strong>Publicar</strong> para que salgan en la prenda y al final de la portada, u <strong>Ocultar</strong> si no quieres mostrarla.</p>
+      <div class="adm-res-filtros">
+        ${[["p", "Pendientes"], ["a", "Publicadas"], ["o", "Ocultas"], ["todas", "Todas"]].map(([k, t]) =>
+          `<button type="button" class="adm-zona-btn${filtroRes === k ? " activo" : ""}" data-res-filtro="${k}">${t} (${k === "todas" ? resenas.length : cuenta(k)})</button>`).join("")}
+      </div>
+      <div class="adm-lista">
+        ${lista.length ? lista.map((r) => `
+          <article class="adm-res${r.estado === "p" ? " pendiente" : ""}">
+            <div class="adm-res-top"><span class="adm-res-est">${"★".repeat(r.estrellas)}${"☆".repeat(5 - r.estrellas)}</span>
+              <strong>${esc(nombre(r.id))}</strong><span>${esc(r.nombre)}</span><span>Pedido ${esc(r.numero)}</span><span>${esc(r.fecha)}</span>
+              <span class="adm-tag">${ESTADO_RES[r.estado] || r.estado}</span></div>
+            <p>“${esc(r.texto)}”</p>
+            <div class="adm-res-acc">
+              ${r.estado !== "a" ? `<button type="button" class="button button-lime" data-res="${esc(r.pagoId)}" data-res-id="${esc(r.id)}" data-res-estado="a">Publicar</button>` : ""}
+              ${r.estado !== "o" ? `<button type="button" class="button button-ghost" data-res="${esc(r.pagoId)}" data-res-id="${esc(r.id)}" data-res-estado="o">Ocultar</button>` : ""}
+            </div>
+          </article>`).join("") : '<p class="adm-vacio">No hay reseñas aquí todavía.</p>'}
+      </div>`;
+  }
+  $("vista-resenas").addEventListener("click", async (e) => {
+    const f = e.target.closest("[data-res-filtro]");
+    if (f) { filtroRes = f.dataset.resFiltro; pintarResenas(); return; }
+    const b = e.target.closest("[data-res]");
+    if (!b) return;
+    b.disabled = true;
+    try {
+      await llamar("POST", { pagoId: b.dataset.res, id: b.dataset.resId, estado: b.dataset.resEstado }, "?resenas=1");
+      const r = resenas.find((x) => x.pagoId === b.dataset.res && x.id === b.dataset.resId);
+      if (r) r.estado = b.dataset.resEstado;
+      avisar(b.dataset.resEstado === "a" ? "Reseña publicada" : "Reseña oculta");
+      pintarResenas();
+    } catch (x) { avisar(x.message); b.disabled = false; }
+  });
   $("zonas").addEventListener("click", (e) => {
     const b = e.target.closest("[data-zona]");
     if (!b || !esAdmin()) return;

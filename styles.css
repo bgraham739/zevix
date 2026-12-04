@@ -1333,3 +1333,41 @@ section[id] { scroll-margin-top: 90px; }
 .confirmar-caja small { color: var(--muted); }
 .confirmar-botones { display: flex; gap: 8px; flex-wrap: wrap; }
 .confirmar-botones .button { flex: 1; }
+
+/* ---------- Reseñas ---------- */
+.pm-resenas { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; }
+.pm-res-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.pm-res-prom { color: var(--lime); font-weight: 700; font-size: 0.86rem; white-space: nowrap; }
+.pm-res-lista { display: grid; gap: 8px; }
+.pm-res-vacio { color: var(--muted); font-size: 0.86rem; margin: 0; }
+.pm-res-abrir { justify-self: start; background: none; border: 1px solid var(--line); color: var(--text); border-radius: 999px; padding: 9px 16px; font: 700 0.8rem "Montserrat", sans-serif; cursor: pointer; }
+.pm-res-abrir:hover { border-color: var(--lime); color: var(--lime); }
+.pm-res-abrir[hidden], .pm-res-form[hidden] { display: none; }
+.pm-res-form { display: grid; gap: 8px; background: #121212; border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.pm-res-nota { color: var(--muted); font-size: 0.8rem; margin: 0; }
+.pm-res-form input, .pm-res-form textarea { width: 100%; background: #0b0b0b; border: 1px solid var(--line); border-radius: 10px; color: var(--text); padding: 10px 12px; font: inherit; font-size: 0.9rem; }
+.pm-res-form input:focus, .pm-res-form textarea:focus { outline: none; border-color: var(--lime); }
+.pm-res-form textarea { resize: vertical; min-height: 76px; }
+.pm-estrellas { display: flex; gap: 4px; }
+.pm-estrellas button { background: none; border: 0; padding: 0 2px; font-size: 1.7rem; line-height: 1; color: #3a3a3a; cursor: pointer; }
+.pm-estrellas button.on { color: var(--lime); }
+.pm-res-msg { margin: 0; font-size: 0.85rem; min-height: 1em; }
+.pm-res-msg.ok { color: var(--lime); }
+.pm-res-msg.error { color: #ff8a8a; }
+
+.resena { display: grid; gap: 6px; align-content: start; background: #141414; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.resena-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.resena-estrellas { color: var(--lime); letter-spacing: 1px; font-size: 0.9rem; }
+.resena-fecha { color: var(--muted); font-size: 0.72rem; }
+.resena-texto { margin: 0; font-size: 0.86rem; line-height: 1.45; }
+.resena-pie { margin: 0; font-size: 0.76rem; color: var(--muted); }
+.resena-pie strong { color: var(--text); }
+.resena-ok { color: var(--lime); }
+.resena-prenda { justify-self: start; background: none; border: 0; padding: 0; color: var(--lime); font: 700 0.76rem "Montserrat", sans-serif; cursor: pointer; }
+.resena-prenda:hover { text-decoration: underline; }
+
+.resenas-section[hidden] { display: none; }
+.resenas-prom { color: var(--lime); font-weight: 700; }
+.resenas-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1000px) { .resenas-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .resenas-grid { grid-template-columns: 1fr; } }

@@ -211,6 +211,97 @@
         <span class="pm-sug-txt"><strong>${escapar(q.nombre)}</strong><small>${COLORES[c].nombre} · ${dinero(q.precio)}</small></span>
         <span class="pm-sug-ver">Ver →</span></button>`;
     }).join("");
+    pintarResenasFicha();
+  }
+
+  // ---------- Reseñas (compras verificadas, aprobadas por ZEVIX) ----------
+  let RESENAS = [];
+  let resEstrellas = 0;
+  let ultimoPedido = null; // número y correo que el cliente usó en "Mi pedido" (para no pedirlos dos veces)
+  const estrellasTxt = (n) => "★".repeat(n) + "☆".repeat(5 - n);
+  const promedio = (lista) => lista.length ? lista.reduce((a, r) => a + r.estrellas, 0) / lista.length : 0;
+  const fechaCorta = (f) => { try { return new Date(f + "T12:00:00").toLocaleDateString(document.documentElement.lang === "en" ? "en-US" : "es-DO", { month: "short", year: "numeric" }); } catch (e) { return ""; } };
+  function tarjetaResena(r, conPrenda) {
+    const q = porId[r.id];
+    return `<article class="resena">
+      <div class="resena-top"><span class="resena-estrellas" aria-label="${r.estrellas} de 5 estrellas">${estrellasTxt(r.estrellas)}</span><span class="resena-fecha">${escapar(fechaCorta(r.fecha))}</span></div>
+      <p class="resena-texto">“${escapar(r.texto)}”</p>
+      <p class="resena-pie"><strong>${escapar(r.nombre)}</strong> · <span class="resena-ok">${t("Compra verificada")}</span></p>
+      ${conPrenda && q ? `<button type="button" class="resena-prenda" data-ver-producto="${q.id}">${escapar(q.nombre)} →</button>` : ""}
+    </article>`;
+  }
+  function pintarResenasFicha() {
+    if (!ficha.p) return;
+    const lista = RESENAS.filter((r) => r.id === ficha.p.id);
+    const prom = document.getElementById("pm-res-prom");
+    prom.textContent = lista.length ? `${estrellasTxt(Math.round(promedio(lista)))} ${promedio(lista).toFixed(1)} (${lista.length})` : "";
+    document.getElementById("pm-res-lista").innerHTML = lista.length
+      ? lista.slice(0, 6).map((r) => tarjetaResena(r, false)).join("")
+      : `<p class="pm-res-vacio">${t("Aún no hay reseñas de esta prenda. ¿La compraste? Sé la primera persona en opinar.")}</p>`;
+  }
+  function pintarResenasPortada() {
+    const sec = document.getElementById("resenas");
+    if (!sec) return;
+    const lista = RESENAS.filter((r) => porId[r.id] && !porId[r.id].oculto);
+    sec.hidden = !lista.length;
+    if (!lista.length) return;
+    document.getElementById("resenas-prom").textContent = `${estrellasTxt(Math.round(promedio(lista)))} ${promedio(lista).toFixed(1)} · ${lista.length} ${t(lista.length === 1 ? "reseña" : "reseñas")}`;
+    document.getElementById("resenas-grid").innerHTML = lista.slice(0, 12).map((r) => tarjetaResena(r, true)).join("");
+  }
+  async function cargarResenas() {
+    try {
+      const r = await fetch(`${apiBase()}resenas`);
+      RESENAS = ((await r.json()) || {}).resenas || [];
+    } catch (e) { RESENAS = []; }
+    pintarResenasPortada();
+    pintarResenasFicha();
+  }
+  function pintarEstrellas() {
+    document.querySelectorAll("#pm-res-form [data-estrella]").forEach((b) => {
+      const n = Number(b.dataset.estrella);
+      b.classList.toggle("on", n <= resEstrellas);
+      b.setAttribute("aria-pressed", String(n === resEstrellas));
+    });
+  }
+  function abrirFormResena() {
+    const f = document.getElementById("pm-res-form");
+    f.hidden = false;
+    document.getElementById("pm-res-abrir").hidden = true;
+    document.getElementById("pm-res-msg").textContent = "";
+    if (ultimoPedido) { if (!f.numero.value) f.numero.value = ultimoPedido.numero; if (!f.email.value) f.email.value = ultimoPedido.email; }
+    pintarEstrellas();
+    (f.numero.value ? f.texto : f.numero).focus();
+  }
+  function reiniciarFormResena() {
+    const f = document.getElementById("pm-res-form");
+    f.hidden = true; f.texto.value = "";
+    resEstrellas = 0;
+    document.getElementById("pm-res-abrir").hidden = false;
+    document.getElementById("pm-res-msg").textContent = "";
+  }
+  async function enviarResena(e) {
+    e.preventDefault();
+    const f = e.target, msg = document.getElementById("pm-res-msg"), btn = document.getElementById("pm-res-enviar");
+    msg.className = "pm-res-msg";
+    const falta = !resEstrellas ? "Elige de 1 a 5 estrellas."
+      : !f.numero.value.trim() || !f.email.value.trim() ? "Escribe tu número de pedido y tu correo."
+      : f.texto.value.trim().length < 10 ? "Cuéntanos un poco más (mínimo 10 letras)." : "";
+    if (falta) { msg.textContent = t(falta); msg.classList.add("error"); return; }
+    btn.disabled = true; btn.textContent = t("Enviando…");
+    try {
+      const r = await fetch(`${apiBase()}resenas`, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: ficha.p.id, estrellas: resEstrellas, numero: f.numero.value, email: f.email.value, nombre: f.nombre.value, texto: f.texto.value }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "No pudimos enviar tu reseña.");
+      ultimoPedido = { numero: f.numero.value.trim(), email: f.email.value.trim() };
+      f.texto.value = ""; resEstrellas = 0; pintarEstrellas();
+      msg.textContent = t("¡Gracias! Tu reseña se publicará cuando la revisemos.");
+      msg.classList.add("ok");
+    } catch (x) {
+      msg.textContent = x.message.includes("fetch") ? t("No pudimos conectar. Intenta de nuevo.") : t(x.message);
+      msg.classList.add("error");
+    }
+    btn.disabled = false; btn.textContent = t("Enviar reseña");
   }
   function urlFicha() {
     const u = new URL(location.href);
@@ -221,11 +312,13 @@
   function abrirProducto(id, color) {
     const p = porId[id];
     if (!p) return;
+    const anterior = ficha.p && ficha.p.id;
     ficha.p = p;
     ficha.color = color && p.colores.includes(color) ? color : p.colores[0];
     ficha.vista = "frente";
     ficha.talla = p.tallas.length === 1 && !tallaAgotada(p, ficha.color, p.tallas[0]) ? p.tallas[0] : "";
     document.getElementById("pm-msg").textContent = "";
+    if (anterior !== id) reiniciarFormResena();
     pintarFicha();
     urlFicha();
     const d = document.getElementById("producto-modal");
@@ -267,6 +360,9 @@
       else navigator.clipboard.writeText(url).then(() => avisar("Enlace copiado"), () => avisar(url));
       return;
     }
+    if (el.closest("#pm-res-abrir")) { abrirFormResena(); return; }
+    const es = el.closest("[data-estrella]");
+    if (es) { resEstrellas = Number(es.dataset.estrella); pintarEstrellas(); return; }
     if (el.closest("[data-pm-tallas-guia]")) { document.getElementById("size-guide").showModal(); return; }
     if (el.closest("[data-pm-cerrar]") || el === e.currentTarget) cerrarProducto();
   }
@@ -730,6 +826,7 @@
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || "No pudimos consultar el pedido.");
       const res = document.getElementById("pedido-resultado");
+      ultimoPedido = { numero: f.numero.value.trim(), email: f.email.value.trim() };
       res.innerHTML = pintarPedido(j);
       res.hidden = false; f.hidden = true;
     } catch (x) {
@@ -861,6 +958,8 @@
     });
     revisarRetornoDePago();
     cargarDisponibilidad();
+    cargarResenas();
+    document.getElementById("pm-res-form").addEventListener("submit", enviarResena);
     const pm = document.getElementById("producto-modal");
     pm.addEventListener("click", alHacerClicEnFicha);
     pm.addEventListener("cancel", (e) => { e.preventDefault(); cerrarProducto(); });
