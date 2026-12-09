@@ -26,7 +26,7 @@
     href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Raleway:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=202612091843" />
+  <link rel="stylesheet" href="styles.css?v=202612091904" />
 </head>
 <body>
   <header class="site-header">
@@ -518,7 +518,7 @@
           </details>
           <details class="faq-item">
             <summary>¿Cómo pago?</summary>
-            <p>Con tarjeta de crédito o débito aquí mismo en la tienda (pago seguro con Stripe). El envío se paga junto con la compra.</p>
+            <p>Con PayPal o con tarjeta de crédito o débito (no necesitas cuenta PayPal), aquí mismo en la tienda. El envío se paga junto con la compra.</p>
           </details>
           <details class="faq-item">
             <summary>¿Hacen envíos?</summary>
@@ -625,7 +625,7 @@
           </div>
           <p class="card-msg error" id="pago-error" aria-live="polite"></p>
           <button type="submit" class="button button-lime cart-send" id="pago-btn">Continuar al pago</button>
-          <p class="cart-note">Se abrirá una ventana de pago seguro (procesado por Stripe) dentro de la tienda. ZEVIX no ve ni guarda los datos de tu tarjeta.</p>
+          <p class="cart-note">Se abrirá una ventana de pago seguro con PayPal: paga con tu cuenta PayPal o con tarjeta. ZEVIX no ve ni guarda los datos de tu tarjeta.</p>
           </div>
         </form>
       </div>
@@ -721,8 +721,10 @@
       <h2 id="pago-modal-title">Pago seguro</h2>
       <button type="button" class="cart-close" id="pago-modal-cerrar" aria-label="Cerrar">×</button>
     </div>
-    <p class="pay-dialog-sub">Tus datos de tarjeta los procesa Stripe. ZEVIX no los ve ni los guarda.</p>
-    <div id="stripe-checkout" class="stripe-checkout"><p class="pay-loading">Cargando el pago seguro…</p></div>
+    <p class="pay-dialog-sub">Paga con PayPal o con tarjeta de débito o crédito. Tus datos los procesa PayPal; ZEVIX no los ve ni los guarda.</p>
+    <p class="pay-total">Total: <strong id="pago-total-modal"></strong></p>
+    <div id="pago-botones" class="pago-botones"><p class="pay-loading">Cargando el pago seguro…</p></div>
+    <p class="cart-error" id="pago-modal-error" role="alert"></p>
     <div class="pay-gracias" id="pago-gracias" hidden>
       <span class="pay-check">✓</span>
       <h3>¡Gracias por tu compra!</h3>
@@ -748,9 +750,9 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="i18n.js?v=202612091843"></script>
-  <script src="fichas.js?v=202612091843"></script>
-  <script src="productos.js?v=202612091843"></script>
-  <script src="script.js?v=202612091843"></script>
+  <script src="i18n.js?v=202612091904"></script>
+  <script src="fichas.js?v=202612091904"></script>
+  <script src="productos.js?v=202612091904"></script>
+  <script src="script.js?v=202612091904"></script>
 </body>
 </html>

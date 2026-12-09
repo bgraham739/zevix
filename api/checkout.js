@@ -1,24 +1,23 @@
-// ZEVIX — función de pago para Vercel (POST /api/checkout).
-// La clave de Stripe va en la variable de entorno STRIPE_SECRET_KEY del proyecto en Vercel.
-const { crearSesion } = require("../servidor/checkout");
-
+// ZEVIX — pago con PayPal para Vercel.
+//   GET  /api/checkout                        → datos públicos para mostrar los botones (Client ID)
+//   POST /api/checkout {items, envio}         → crea la orden en PayPal
+//   POST /api/checkout {accion:"capturar", orden} → cobra la orden aprobada y guarda el pedido
+// Las claves van en Vercel: PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET (y PAYPAL_MODO=live para dinero real).
+const { crearOrden, capturarOrden, configPublica } = require("../servidor/checkout");
 const { permitirOrigen, cuerpo } = require("../servidor/cors");
+
+const leer = (v) => process.env[v];
 
 module.exports = async (req, res) => {
   permitirOrigen(req, res);
   if (req.method === "OPTIONS") return res.status(204).end();
+  if (req.method === "GET") return res.status(200).json(configPublica(leer));
   if (req.method !== "POST") return res.status(405).json({ error: "Método no permitido" });
-
-  const clave = process.env.STRIPE_SECRET_KEY || "";
-  if (!clave) return res.status(503).json({ error: "El pago con tarjeta aún no está configurado." });
-  // Seguridad: mientras la tienda esté en prueba, solo se aceptan claves de PRUEBA.
-  if (!clave.startsWith("sk_test_") && process.env.PAGOS_REALES !== "si")
-    return res.status(503).json({ error: "Pagos reales desactivados en la versión de prueba." });
-
   try {
-    const body = cuerpo(req);
-    res.status(200).json(await crearSesion(body, "https://bgraham739.github.io/zevix", clave));
+    const b = cuerpo(req);
+    if (b.accion === "capturar") return res.status(200).json(await capturarOrden(b.orden, leer));
+    res.status(200).json(await crearOrden(b, leer));
   } catch (e) {
-    res.status(400).json({ error: e.message });
+    res.status(e.status || 400).json({ error: e.message });
   }
 };

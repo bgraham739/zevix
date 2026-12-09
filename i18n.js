@@ -235,8 +235,8 @@
       "Elige color y talla, toca “Agregar a mi selección” y abre “Mi selección”. Ahí pagas con tarjeta, con el envío incluido.":
         "Choose a color and size, tap “Add to bag” and open “My bag”. There you pay by card, shipping included.",
       "¿Cómo pago?": "How do I pay?",
-      "Con tarjeta de crédito o débito aquí mismo en la tienda (pago seguro con Stripe). El envío se paga junto con la compra.":
-        "By credit or debit card right here in the store (secure payment by Stripe). Shipping is paid together with your purchase.",
+      "Con PayPal o con tarjeta de crédito o débito (no necesitas cuenta PayPal), aquí mismo en la tienda. El envío se paga junto con la compra.":
+        "With PayPal or a credit or debit card (no PayPal account needed), right here in the store. Shipping is paid together with your purchase.",
       "¿Hacen envíos?": "Do you ship?",
       "Sí. En República Dominicana el envío es gratis en Santo Domingo y el Distrito Nacional, y cuesta RD$300 al resto del país. A Estados Unidos y Puerto Rico cuesta US$5.99 y es gratis en pedidos desde US$75 (necesitamos la dirección exacta con ZIP).":
         "Yes. In the Dominican Republic shipping is free in Santo Domingo and the Distrito Nacional, and RD$300 to the rest of the country. Shipping to the United States and Puerto Rico is US$5.99, free on orders of US$75 or more (we need your exact address with ZIP code).",
@@ -297,8 +297,17 @@
       "Envío US$5.99 (gratis desde US$75). Escribe la dirección exacta: número y calle, ciudad, estado y ZIP.":
         "Shipping US$5.99 (free from US$75). Enter your exact address: number and street, city, state and ZIP.",
       "Pagar con tarjeta": "Pay by card",
-      "Se abrirá una ventana de pago seguro (procesado por Stripe) dentro de la tienda. ZEVIX no ve ni guarda los datos de tu tarjeta.":
-        "A secure payment window (processed by Stripe) will open inside the store. ZEVIX never sees or stores your card details.",
+      "Se abrirá una ventana de pago seguro con PayPal: paga con tu cuenta PayPal o con tarjeta. ZEVIX no ve ni guarda los datos de tu tarjeta.":
+        "A secure PayPal payment window will open: pay with your PayPal account or a card. ZEVIX never sees or stores your card details.",
+      "Paga con PayPal o con tarjeta de débito o crédito. Tus datos los procesa PayPal; ZEVIX no los ve ni los guarda.":
+        "Pay with PayPal or a debit or credit card. Your details are processed by PayPal; ZEVIX never sees or stores them.",
+      "Conectando con el pago…": "Connecting to payment…",
+      "El pago todavía no está activo. Intenta más tarde.": "Payment is not active yet. Please try again later.",
+      "No se pudo cargar PayPal. Revisa tu internet e intenta de nuevo.": "PayPal could not load. Check your connection and try again.",
+      "No pudimos iniciar el pago. Intenta de nuevo.": "We couldn't start the payment. Please try again.",
+      "No pudimos completar el pago. No se hizo ningún cobro. Intenta de nuevo.": "We couldn't complete the payment. You were not charged. Please try again.",
+      "Tu número de pedido:": "Your order number:",
+      "Guárdalo para consultar tu pedido en “Mi pedido”.": "Keep it to check your order in “My order”.",
       "Todavía no enviamos a ese país con pago en línea. Escríbenos por WhatsApp y lo coordinamos.":
         "We don’t ship to that country with online payment yet. Message us on WhatsApp and we’ll arrange it.",
       "Todavía no enviamos a ese país con pago en línea.": "We don’t ship to that country with online payment yet.",
@@ -312,12 +321,10 @@
       "Tu selección está vacía.": "Your bag is empty.",
       "Una prenda ya no está disponible.": "An item is no longer available.",
       "Cantidad no válida.": "Invalid quantity.",
-      "Conectando con Stripe…": "Connecting to Stripe…",
       "El pago con tarjeta todavía no está activo en esta versión de prueba. Puedes enviar tu pedido por WhatsApp.":
         "Card payment isn’t active in this test version yet. You can send your order via WhatsApp.",
       "No pudimos iniciar el pago. Intenta de nuevo o escríbenos por WhatsApp.": "We couldn’t start the payment. Try again or message us on WhatsApp.",
       "Pago seguro": "Secure payment",
-      "Tus datos de tarjeta los procesa Stripe. ZEVIX no los ve ni los guarda.": "Your card details are processed by Stripe. ZEVIX never sees or stores them.",
       "Cargando el pago seguro…": "Loading secure payment…",
       "¡Gracias por tu compra!": "Thank you for your purchase!",
       "Recibimos tu pago. Te enviamos la confirmación por correo.": "We received your payment. We sent the confirmation to your email.",

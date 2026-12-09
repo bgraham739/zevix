@@ -8,7 +8,7 @@ module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).json({ error: "Método no permitido" });
   try {
     const { numero, email } = cuerpo(req);
-    res.status(200).json(await buscarPedido(process.env.STRIPE_SECRET_KEY, numero, email));
+    res.status(200).json(await buscarPedido(numero, email));
   } catch (e) {
     res.status(404).json({ error: e.message });
   }

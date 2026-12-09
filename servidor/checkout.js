@@ -1,9 +1,14 @@
-// ZEVIX — creación de la sesión de pago en Stripe Checkout.
-// Lee precios y envíos de productos.js (la misma fuente que la web) para que
-// nadie pueda cambiar un precio desde el navegador.
+// ZEVIX — pago con PayPal (botón PayPal y tarjeta de débito/crédito).
+// Paso 1 crearOrden: valida la selección con los precios de productos.js (nadie puede cambiar un precio
+//   desde el navegador), revisa el inventario y crea la orden en PayPal.
+// Paso 2 capturarOrden: cuando el cliente aprueba, cobra la orden y guarda el pedido en la base de datos.
+// Variables (en Vercel o en el archivo .env):
+//   PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET  → de developer.paypal.com (Apps & Credentials)
+//   PAYPAL_MODO = "sandbox" (prueba, por defecto) o "live" (dinero real; además exige PAGOS_REALES=si)
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const db = require("./db");
 
 function cargarCatalogo() {
   const ctx = { window: {} };
@@ -12,7 +17,7 @@ function cargarCatalogo() {
   return ctx.window;
 }
 
-const centavos = (n) => Math.round(n * 100);
+const usd = (n) => (Math.round(n * 100) / 100).toFixed(2);
 
 // Ej.: ZX-7KQ4MD-3H. Sin letras que se confunden al dictar (O/0, I/1).
 function numeroDePedido() {
@@ -22,15 +27,52 @@ function numeroDePedido() {
   return `ZX-${parte(0, 6)}-${parte(6, 2)}`;
 }
 
-// Dirección a la que Stripe devuelve al cliente: solo sitios de ZEVIX (evita redirecciones a otros sitios)
-const PERMITIDOS = [/^https:\/\/bgraham739\.github\.io\/zevix\/?$/, /^https:\/\/zevix[\w-]*\.vercel\.app\/?$/, /^http:\/\/localhost:\d+\/?$/];
-function retornoSeguro(pedido, porDefecto) {
-  const r = String((pedido && pedido.retorno) || "").split(/[?#]/)[0];
-  return (PERMITIDOS.some((x) => x.test(r)) ? r : porDefecto).replace(/\/+$/, "");
+// ---------- configuración de PayPal ----------
+function configPayPal(leer) {
+  const id = String(leer("PAYPAL_CLIENT_ID") || "").trim();
+  const secreto = String(leer("PAYPAL_CLIENT_SECRET") || "").trim();
+  const live = String(leer("PAYPAL_MODO") || "").trim().toLowerCase() === "live";
+  if (!id || !secreto) {
+    // Sin claves: en la computadora se puede simular el pago para probar; en internet, no hay pago.
+    if (!process.env.VERCEL) return { simulacion: true, clientId: "", live: false };
+    throw Object.assign(new Error("El pago todavía no está configurado."), { status: 503 });
+  }
+  if (live && String(leer("PAGOS_REALES") || "") !== "si")
+    throw Object.assign(new Error("Pagos reales desactivados en la versión de prueba."), { status: 503 });
+  return { id, secreto, clientId: id, live, base: live ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com" };
 }
 
-// Valida el pedido y devuelve los parámetros para Stripe (formato formulario)
-function armarSesion(body, origen) {
+let token = null;
+async function tokenPayPal(cfg) {
+  if (token && token.id === cfg.id && token.vence > Date.now()) return token.valor;
+  const r = await fetch(`${cfg.base}/v1/oauth2/token`, {
+    method: "POST",
+    headers: { Authorization: "Basic " + Buffer.from(`${cfg.id}:${cfg.secreto}`).toString("base64"), "Content-Type": "application/x-www-form-urlencoded" },
+    body: "grant_type=client_credentials",
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error("PayPal no aceptó las claves (revisa PAYPAL_CLIENT_ID y PAYPAL_CLIENT_SECRET).");
+  token = { id: cfg.id, valor: j.access_token, vence: Date.now() + (j.expires_in - 120) * 1000 };
+  return token.valor;
+}
+
+async function paypal(cfg, metodo, ruta, cuerpo, idempotencia) {
+  const headers = { Authorization: `Bearer ${await tokenPayPal(cfg)}`, "Content-Type": "application/json", Prefer: "return=representation" };
+  if (idempotencia) headers["PayPal-Request-Id"] = idempotencia;
+  const r = await fetch(`${cfg.base}${ruta}`, { method: metodo, headers, body: cuerpo ? JSON.stringify(cuerpo) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const det = (j.details && j.details[0]) || {};
+    const e = new Error(det.description || j.message || "PayPal rechazó la solicitud.");
+    e.codigo = det.issue || j.name || "";
+    e.status = r.status;
+    throw e;
+  }
+  return j;
+}
+
+// ---------- validación del pedido (igual que antes) ----------
+function armarPedido(body) {
   const W = cargarCatalogo();
   const porId = Object.fromEntries(W.ZEVIX_PRODUCTOS.map((p) => [p.id, p]));
   const items = Array.isArray(body && body.items) ? body.items : [];
@@ -62,87 +104,153 @@ function armarSesion(body, origen) {
     if (!/\d/.test(e.linea1) || String(e.linea1).trim().length < 6) throw new Error("Escribe la dirección exacta: número y calle.");
   }
 
-  const subtotal = lineas.reduce((s, l) => s + l.p.precio * l.cant, 0);
+  const subtotal = Math.round(lineas.reduce((s, l) => s + Math.round(l.p.precio * 100) * l.cant, 0)) / 100;
   const envio = W.ZEVIX_COSTO_ENVIO(e.pais, prov, subtotal);
-  const publico = /^https:\/\//.test(origen); // Stripe solo acepta imágenes con https
-
-  const P = new URLSearchParams();
-  P.set("mode", "payment");
-  P.set("locale", body && body.idioma === "en" ? "en" : "es");
-  if (body && body.modo === "integrado") {
-    // Pago dentro de la tienda: el formulario de Stripe se muestra en una ventana de ZEVIX
-    P.set("ui_mode", "embedded_page");
-    P.set("redirect_on_completion", "never");
-  } else {
-    P.set("success_url", `${origen}/?pago=ok&sesion={CHECKOUT_SESSION_ID}`);
-    P.set("cancel_url", `${origen}/?pago=cancelado`);
-  }
-  P.set("customer_email", String(e.email).trim());
-  lineas.forEach((l, n) => {
-    P.set(`line_items[${n}][quantity]`, l.cant);
-    P.set(`line_items[${n}][price_data][currency]`, "usd");
-    P.set(`line_items[${n}][price_data][unit_amount]`, centavos(l.p.precio));
-    P.set(`line_items[${n}][price_data][product_data][name]`, `${l.p.nombre} — ${l.color}, talla ${l.talla}`);
-    if (publico) {
-      const img = l.colorId === l.p.colorFoto ? l.p.foto : `img/colores/${l.p.id}_${l.colorId}.jpg`;
-      P.set(`line_items[${n}][price_data][product_data][images][0]`, `${origen}/${img}`);
-    }
-  });
-  P.set("shipping_options[0][shipping_rate_data][type]", "fixed_amount");
-  P.set("shipping_options[0][shipping_rate_data][display_name]", zona.id === "DO" ? (envio === 0 ? `Envío gratis — ${prov}` : `Envío — ${prov} (RD$${zona.costoPesos})`) : `Envío — ${zona.nombre}`);
-  P.set("shipping_options[0][shipping_rate_data][fixed_amount][amount]", centavos(envio));
-  P.set("shipping_options[0][shipping_rate_data][fixed_amount][currency]", "usd");
-  // La dirección queda guardada en el pago (se ve en el panel de Stripe)
-  P.set("payment_intent_data[shipping][name]", e.nombre.trim());
-  P.set("payment_intent_data[shipping][phone]", e.telefono.trim());
-  P.set("payment_intent_data[shipping][address][line1]", e.linea1.trim());
-  if (e.linea2) P.set("payment_intent_data[shipping][address][line2]", e.linea2.trim());
-  P.set("payment_intent_data[shipping][address][city]", e.ciudad.trim());
-  P.set("payment_intent_data[shipping][address][state]", e.provincia.trim());
-  if (e.postal) P.set("payment_intent_data[shipping][address][postal_code]", e.postal.trim());
-  P.set("payment_intent_data[shipping][address][country]", e.pais);
-  // Número de pedido ZEVIX (lo ve el cliente y sirve para consultar "Mi pedido")
+  const limpio = (k, max = 120) => String(e[k] || "").trim().slice(0, max);
+  const dir = { linea1: limpio("linea1"), linea2: limpio("linea2"), ciudad: limpio("ciudad"), estado: prov, postal: limpio("postal", 12), pais: e.pais };
   const numero = numeroDePedido();
-  const resumen = lineas.map((l) => `${l.cant}x ${l.p.id} ${l.colorId} ${l.talla}`).join(", ").slice(0, 490);
-  P.set("payment_intent_data[description]", `Pedido ${numero} — tienda ZEVIX`);
-  P.set("payment_intent_data[receipt_email]", String(e.email).trim()); // recibo automático (con claves reales)
-  P.set("payment_intent_data[metadata][numero]", numero);
-  P.set("payment_intent_data[metadata][estado]", "pagado");
-  P.set("payment_intent_data[metadata][pedido]", resumen);
-  P.set("metadata[numero]", numero);
-  P.set("metadata[pedido]", resumen);
-  P.set("metadata[telefono]", e.telefono.trim().slice(0, 40));
-  // Cada prenda por separado ("W01 BLACK M 2"): con esto el inventario se descuenta solo
-  lineas.forEach((l, n) => P.set(`metadata[i${n}]`, `${l.p.id} ${l.colorId} ${l.talla} ${l.cant}`));
-  P.numero = numero;
-  P.lineas = lineas;
-  return P;
+  return {
+    numero,
+    lineas,
+    subtotal,
+    envio,
+    total: Math.round((subtotal + envio) * 100) / 100,
+    pedido: {
+      numero,
+      fecha: "",
+      estado: "pendiente",
+      total: Math.round((subtotal + envio) * 100) / 100,
+      envio,
+      moneda: "USD",
+      prendas: lineas.map((l) => ({ nombre: `${l.p.nombre} — ${l.color}, talla ${l.talla}`, cantidad: l.cant, total: Math.round(l.p.precio * l.cant * 100) / 100 })),
+      items: lineas.map((l) => ({ id: l.p.id, color: l.colorId, talla: l.talla, cant: l.cant })),
+      resumen: lineas.map((l) => `${l.cant}x ${l.p.id} ${l.colorId} ${l.talla}`).join(", "),
+      cliente: { nombre: limpio("nombre", 80), email: limpio("email", 120).toLowerCase(), telefono: limpio("telefono", 40) },
+      dir,
+      direccion: [dir.linea1, dir.linea2, dir.ciudad, dir.estado, dir.postal, dir.pais].filter(Boolean).join(", "),
+      almacen: "",
+      transportista: "",
+      rastreo: "",
+      resenas: {},
+      idioma: body && body.idioma === "en" ? "en" : "es",
+    },
+  };
 }
 
 // Revisa que haya unidades de cada prenda antes de cobrar
-async function revisarDisponibilidad(lineas, claveSecreta) {
+async function revisarDisponibilidad(lineas) {
   const { disponibleDe } = require("./inventario");
   const pedidas = {};
   lineas.forEach((l) => { const k = `${l.p.id}|${l.colorId}|${l.talla}`; pedidas[k] = (pedidas[k] || 0) + l.cant; });
   for (const l of lineas) {
-    const hay = await disponibleDe(claveSecreta, l.p.id, l.colorId, l.talla);
+    const hay = await disponibleDe(l.p.id, l.colorId, l.talla);
     const quiere = pedidas[`${l.p.id}|${l.colorId}|${l.talla}`];
     if (hay <= 0) throw new Error(`Se agotó: ${l.p.nombre} — ${l.color}, talla ${l.talla}. Quítala de tu selección para continuar.`);
     if (quiere > hay) throw new Error(`Solo quedan ${hay} de ${l.p.nombre} — ${l.color}, talla ${l.talla}.`);
   }
 }
 
-async function crearSesion(body, origenPorDefecto, claveSecreta) {
-  const params = armarSesion(body, retornoSeguro(body, origenPorDefecto));
-  await revisarDisponibilidad(params.lineas, claveSecreta);
-  const r = await fetch("https://api.stripe.com/v1/checkout/sessions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${claveSecreta}`, "Content-Type": "application/x-www-form-urlencoded" },
-    body: params.toString(),
-  });
-  const j = await r.json();
-  if (!r.ok) throw new Error((j.error && j.error.message) || "Stripe rechazó la solicitud.");
-  return j.client_secret ? { clientSecret: j.client_secret, numero: params.numero } : { url: j.url, numero: params.numero };
+// Lo que la tienda necesita para mostrar los botones (el Client ID no es secreto)
+function configPublica(leer) {
+  try {
+    const cfg = configPayPal(leer);
+    return cfg.simulacion ? { simulacion: true } : { clientId: cfg.clientId, modo: cfg.live ? "live" : "sandbox" };
+  } catch (e) { return { error: e.message }; }
 }
 
-module.exports = { armarSesion, crearSesion, retornoSeguro };
+// PASO 1: crear la orden
+async function crearOrden(body, leer) {
+  const cfg = configPayPal(leer);
+  const a = armarPedido(body);
+  await revisarDisponibilidad(a.lineas);
+  let ordenId;
+  if (cfg.simulacion) {
+    ordenId = "SIM-" + a.numero;
+  } else {
+    const d = a.pedido.dir;
+    const orden = await paypal(cfg, "POST", "/v2/checkout/orders", {
+      intent: "CAPTURE",
+      purchase_units: [{
+        reference_id: a.numero,
+        invoice_id: a.numero,
+        custom_id: a.numero,
+        description: `Pedido ${a.numero} — tienda ZEVIX`,
+        soft_descriptor: "ZEVIX",
+        amount: {
+          currency_code: "USD",
+          value: usd(a.total),
+          breakdown: { item_total: { currency_code: "USD", value: usd(a.subtotal) }, shipping: { currency_code: "USD", value: usd(a.envio) } },
+        },
+        items: a.lineas.map((l) => ({
+          name: `${l.p.nombre} — ${l.color}, ${l.talla}`.slice(0, 127),
+          sku: `${l.p.id}-${l.colorId}-${l.talla}`,
+          quantity: String(l.cant),
+          unit_amount: { currency_code: "USD", value: usd(l.p.precio) },
+          category: "PHYSICAL_GOODS",
+        })),
+        shipping: {
+          type: "SHIPPING",
+          name: { full_name: a.pedido.cliente.nombre },
+          address: Object.fromEntries(Object.entries({
+            address_line_1: d.linea1, address_line_2: d.linea2, admin_area_2: d.ciudad,
+            admin_area_1: d.pais === "PR" ? "PR" : d.estado, postal_code: d.postal, country_code: d.pais,
+          }).filter(([, v]) => v)),
+        },
+      }],
+      application_context: {
+        brand_name: "ZEVIX",
+        shipping_preference: "SET_PROVIDED_ADDRESS", // la dirección es la que el cliente confirmó en la tienda
+        user_action: "PAY_NOW",
+        locale: a.pedido.idioma === "en" ? "en-US" : "es-US",
+      },
+    }, a.numero);
+    ordenId = orden.id;
+  }
+  // Se guarda el borrador para comprobar el monto al cobrar (24 h)
+  await db.guardar(`borrador:${ordenId}`, a.pedido, 86400);
+  return { id: ordenId, numero: a.numero };
+}
+
+// PASO 2: cobrar la orden aprobada y guardar el pedido
+async function capturarOrden(ordenId, leer) {
+  ordenId = String(ordenId || "");
+  if (!/^[\w-]{6,60}$/.test(ordenId)) throw new Error("Pago no válido.");
+  const cfg = configPayPal(leer);
+  const borrador = await db.leer(`borrador:${ordenId}`);
+  if (!borrador) {
+    // ¿Ya se guardó antes (doble clic)? Entonces devolvemos el mismo pedido.
+    const ya = (await db.todosLosPedidos()).find((p) => p.paypal && p.paypal.orden === ordenId);
+    if (ya) return { ok: true, numero: ya.numero };
+    throw new Error("Este pago venció. Vuelve a intentarlo.");
+  }
+  let captura = { id: "SIM-" + borrador.numero, monto: borrador.total };
+  if (!cfg.simulacion) {
+    let orden;
+    try {
+      orden = await paypal(cfg, "POST", `/v2/checkout/orders/${encodeURIComponent(ordenId)}/capture`, {}, `cap-${ordenId}`);
+    } catch (e) {
+      if (e.codigo === "ORDER_ALREADY_CAPTURED") orden = await paypal(cfg, "GET", `/v2/checkout/orders/${encodeURIComponent(ordenId)}`);
+      else if (e.codigo === "INSTRUMENT_DECLINED") return { reintentar: true, error: "La tarjeta o cuenta fue rechazada. Prueba con otra forma de pago." };
+      else throw e;
+    }
+    const cap = (((orden.purchase_units || [])[0] || {}).payments || {}).captures || [];
+    const c = cap[0];
+    if (!c || !["COMPLETED", "PENDING"].includes(c.status)) throw new Error("El pago no se completó. No se hizo ningún cobro.");
+    if (c.amount.currency_code !== "USD" || Math.abs(Number(c.amount.value) - borrador.total) > 0.009)
+      throw new Error("El monto cobrado no coincide con el pedido. Escríbenos para revisarlo.");
+    captura = { id: c.id, monto: Number(c.amount.value), estado: c.status };
+  }
+  const pedido = {
+    ...borrador,
+    fecha: new Date().toISOString(),
+    estado: "pagado",
+    pagoId: borrador.numero,
+    paypal: { orden: ordenId, captura: captura.id, estado: captura.estado || "COMPLETED" },
+    prueba: cfg.simulacion || !cfg.live,
+  };
+  await db.guardarPedido(pedido);
+  await db.borrar(`borrador:${ordenId}`);
+  return { ok: true, numero: pedido.numero };
+}
+
+module.exports = { armarPedido, crearOrden, capturarOrden, configPublica };

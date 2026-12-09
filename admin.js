@@ -1,4 +1,4 @@
-// ZEVIX — panel de pedidos (lee y actualiza los pedidos guardados en Stripe)
+// ZEVIX — panel de pedidos (lee y actualiza los pedidos guardados en la base de datos de la tienda)
 (function () {
   const CONFIG = window.ZEVIX_CONFIG || {};
   const API = (CONFIG.pagoEndpoint || "api/checkout").replace(/checkout$/, "") + "admin";
@@ -37,7 +37,7 @@
   function tarjeta(p) {
     const tel = (p.cliente.telefono || "").replace(/\D/g, "");
     const msg = encodeURIComponent(`Hola ${p.cliente.nombre}, te escribimos de ZEVIX sobre tu pedido ${p.numero}.`);
-    const stripe = p.pagoId && esAdmin() ? `https://dashboard.stripe.com/${p.prueba ? "test/" : ""}payments/${p.pagoId}` : "";
+    const enPayPal = p.paypal && p.paypal.captura && !/^SIM-/.test(p.paypal.captura) && esAdmin() ? `https://www.${p.prueba ? "sandbox." : ""}paypal.com/activity/payment/${p.paypal.captura}` : "";
     return `
       <article class="adm-pedido" data-id="${esc(p.pagoId)}">
         <div>
@@ -61,7 +61,7 @@
             <button class="button button-lime" type="submit">Guardar</button>
             <button class="button button-ghost" type="button" data-etiqueta="${esc(p.pagoId || p.numero)}">Imprimir etiqueta</button>
             ${tel ? `<a class="button button-ghost" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${msg}">WhatsApp cliente</a>` : ""}
-            ${stripe ? `<a class="button button-ghost" target="_blank" rel="noopener" href="${stripe}">Ver en Stripe</a>` : ""}
+            ${enPayPal ? `<a class="button button-ghost" target="_blank" rel="noopener" href="${enPayPal}">Ver en PayPal</a>` : ""}
           </div>
         </form>
       </article>`;

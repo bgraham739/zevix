@@ -12,25 +12,24 @@ module.exports = async (req, res) => {
     return res.status(503).json({ error: "El panel aún no tiene contraseña en Vercel (variable ADMIN_PASSWORD). Agrégala y haz Redeploy." });
   const usuario = usuarioPanel(req.headers["x-admin-clave"], (v) => process.env[v]);
   if (!usuario) return res.status(401).json({ error: "Contraseña incorrecta." });
-  const clave = process.env.STRIPE_SECRET_KEY;
   try {
     // Inventario: solo el administrador
     const esInventario = String(req.url || "").includes("inventario");
     if (esInventario) {
       if (usuario.id !== "admin") return res.status(403).json({ error: "Solo el administrador ve el inventario." });
-      if (req.method === "GET") return res.status(200).json(await inventario(clave, { fresco: true }));
-      if (req.method === "POST") return res.status(200).json(await guardarInventario(clave, cuerpo(req).inventario));
+      if (req.method === "GET") return res.status(200).json(await inventario({ fresco: true }));
+      if (req.method === "POST") return res.status(200).json(await guardarInventario(cuerpo(req).inventario));
     }
     // Reseñas: solo el administrador las ve y las aprueba
     if (String(req.url || "").includes("resenas")) {
       if (usuario.id !== "admin") return res.status(403).json({ error: "Solo el administrador revisa las reseñas." });
-      if (req.method === "GET") return res.status(200).json({ resenas: await todasLasResenas(clave) });
-      if (req.method === "POST") { const b = cuerpo(req); return res.status(200).json(await moderarResena(clave, b.pagoId, b.id, b.estado)); }
+      if (req.method === "GET") return res.status(200).json({ resenas: await todasLasResenas() });
+      if (req.method === "POST") { const b = cuerpo(req); return res.status(200).json(await moderarResena(b.pagoId, b.id, b.estado)); }
     }
-    if (req.method === "GET") return res.status(200).json({ usuario, pedidos: pedidosDe(usuario, await listarPedidos(clave)) });
+    if (req.method === "GET") return res.status(200).json({ usuario, pedidos: pedidosDe(usuario, await listarPedidos()) });
     if (req.method === "POST") {
       const { pagoId, estado, almacen, transportista, rastreo } = cuerpo(req);
-      return res.status(200).json(await actualizarPedido(clave, pagoId, { estado, almacen, transportista, rastreo }, usuario.id));
+      return res.status(200).json(await actualizarPedido(pagoId, { estado, almacen, transportista, rastreo }, usuario.id));
     }
     res.status(405).json({ error: "Método no permitido" });
   } catch (e) {

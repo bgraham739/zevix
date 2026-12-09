@@ -1,0 +1,73 @@
+// ZEVIX — base de datos de la tienda (pedidos, inventario y reseñas).
+// En Vercel: Upstash Redis (Vercel → Storage → Upstash for Redis). Vercel crea solas las variables
+//   KV_REST_API_URL y KV_REST_API_TOKEN  (o UPSTASH_REDIS_REST_URL y UPSTASH_REDIS_REST_TOKEN).
+// En la computadora (servidor/local.js): un archivo datos_local.json (solo para pruebas, no se publica).
+//
+// Qué se guarda:
+//   hash "pedidos"     → numero (ZX-…) = pedido en JSON (incluye sus reseñas)
+//   "inventario"       → { desde, base } en JSON
+//   "borrador:<id>"    → pedido aún sin pagar (se borra solo en 24 h)
+const fs = require("fs");
+const path = require("path");
+
+const URL_DB = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "";
+const TOKEN_DB = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "";
+const ARCHIVO_LOCAL = path.join(__dirname, "..", "datos_local.json");
+const EN_VERCEL = Boolean(process.env.VERCEL);
+
+async function redis(...cmd) {
+  const r = await fetch(URL_DB, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${TOKEN_DB}`, "Content-Type": "application/json" },
+    body: JSON.stringify(cmd),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) throw new Error("Error de la base de datos: " + (j.error || r.status));
+  return j.result;
+}
+
+// ---- modo archivo (pruebas en la computadora) ----
+function leerLocal() { try { return JSON.parse(fs.readFileSync(ARCHIVO_LOCAL, "utf8")); } catch { return {}; } }
+function escribirLocal(d) { fs.writeFileSync(ARCHIVO_LOCAL, JSON.stringify(d, null, 1)); }
+
+function modo() {
+  if (URL_DB && TOKEN_DB) return "redis";
+  if (EN_VERCEL) throw new Error("La tienda aún no tiene base de datos (Vercel → Storage → Upstash for Redis).");
+  return "archivo";
+}
+
+async function leer(clave) {
+  if (modo() === "redis") { const v = await redis("GET", clave); return v ? JSON.parse(v) : null; }
+  const d = leerLocal(); const v = d[clave];
+  if (v && v.vence && v.vence < Date.now()) return null;
+  return v ? v.valor : null;
+}
+async function guardar(clave, valor, segundos) {
+  if (modo() === "redis") return segundos ? redis("SET", clave, JSON.stringify(valor), "EX", String(segundos)) : redis("SET", clave, JSON.stringify(valor));
+  const d = leerLocal(); d[clave] = { valor, vence: segundos ? Date.now() + segundos * 1000 : 0 }; escribirLocal(d);
+}
+async function borrar(clave) {
+  if (modo() === "redis") return redis("DEL", clave);
+  const d = leerLocal(); delete d[clave]; escribirLocal(d);
+}
+
+// ---- pedidos ----
+async function leerPedido(numero) {
+  if (modo() === "redis") { const v = await redis("HGET", "pedidos", numero); return v ? JSON.parse(v) : null; }
+  const v = (leerLocal().pedidos || {})[numero]; return v || null;
+}
+async function guardarPedido(p) {
+  if (modo() === "redis") return redis("HSET", "pedidos", p.numero, JSON.stringify(p));
+  const d = leerLocal(); (d.pedidos = d.pedidos || {})[p.numero] = p; escribirLocal(d);
+}
+async function todosLosPedidos() {
+  let lista;
+  if (modo() === "redis") {
+    const plano = (await redis("HGETALL", "pedidos")) || [];
+    lista = [];
+    for (let i = 1; i < plano.length; i += 2) { try { lista.push(JSON.parse(plano[i])); } catch { /* dato dañado */ } }
+  } else lista = Object.values(leerLocal().pedidos || {});
+  return lista.sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+}
+
+module.exports = { leer, guardar, borrar, leerPedido, guardarPedido, todosLosPedidos, modo };

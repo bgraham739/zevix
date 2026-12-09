@@ -541,7 +541,7 @@
     }
   }
 
-  // ---------- Pago con tarjeta (Stripe) ----------
+  // ---------- Pago con PayPal (cuenta PayPal o tarjeta de débito/crédito) ----------
   const ENVIOS = window.ZEVIX_ENVIOS || [];
   const zonaDe = (pais) => ENVIOS.find((z) => z.paises[pais]);
   const costoEnvio = (pais, provincia, subtotal) => window.ZEVIX_COSTO_ENVIO(pais, provincia, subtotal);
@@ -685,53 +685,119 @@
     const datos = Object.fromEntries(new FormData(form).entries());
     try { sessionStorage.setItem("zevix-pais-pago", datos.pais); } catch (x) { /* nada */ }
     btn.disabled = true;
-    btn.textContent = "Conectando con Stripe…";
+    btn.textContent = t("Conectando con el pago…");
     try {
-      const r = await fetch(CONFIG.pagoEndpoint || "api/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: seleccion, envio: datos, idioma: window.ZEVIX_IDIOMA || "es", retorno: location.href.split(/[?#]/)[0], modo: CONFIG.stripePublicKey ? "integrado" : "pagina" }),
-      });
-      const res = await r.json().catch(() => ({}));
-      if (r.ok && res.clientSecret) {
-        await abrirPagoIntegrado(res.clientSecret, res.numero);
-        btn.disabled = false;
-        btn.textContent = t("Continuar al pago");
-        return;
-      }
-      if (r.ok && res.url) {
-        window.location.href = res.url; // página segura de Stripe
-        return;
-      }
-      err.textContent =
-        r.status === 404 || r.status === 405 || r.status === 501
-          ? "El pago con tarjeta todavía no está activo. Intenta más tarde."
-          : res.error || "No pudimos iniciar el pago. Intenta de nuevo.";
+      await abrirPago(datos);
     } catch (x) {
-      err.textContent = "No pudimos conectar con el pago. Revisa tu internet e intenta de nuevo.";
+      err.textContent = x.message || "No pudimos conectar con el pago. Revisa tu internet e intenta de nuevo.";
     }
     btn.disabled = false;
     btn.textContent = t("Continuar al pago");
   }
 
-  // Pago integrado: el formulario de Stripe dentro de una ventana de ZEVIX
-  let stripeJs = null;
-  let checkoutActivo = null;
-  function cargarStripeJs() {
-    if (window.Stripe) return Promise.resolve();
-    return new Promise((ok, mal) => {
+  // Ventana de pago: botones de PayPal (incluye "Tarjeta de débito o crédito")
+  const urlPago = () => CONFIG.pagoEndpoint || "api/checkout";
+  let configPago = null;
+  async function leerConfigPago() {
+    if (configPago) return configPago;
+    const r = await fetch(urlPago()).catch(() => null);
+    const j = r ? await r.json().catch(() => ({})) : {};
+    if (!r || !r.ok || j.error || (!j.clientId && !j.simulacion)) throw new Error(t("El pago todavía no está activo. Intenta más tarde."));
+    return (configPago = j);
+  }
+  let sdkCargado = null;
+  function cargarPayPal(clientId) {
+    if (window.paypal) return Promise.resolve();
+    if (sdkCargado) return sdkCargado;
+    return (sdkCargado = new Promise((ok, mal) => {
       const sc = document.createElement("script");
-      sc.src = "https://js.stripe.com/v3/";
+      const q = new URLSearchParams({ "client-id": clientId, currency: "USD", intent: "capture", components: "buttons",
+        "enable-funding": "card", "disable-funding": "paylater,venmo", locale: window.ZEVIX_IDIOMA === "en" ? "en_US" : "es_US" });
+      sc.src = `https://www.paypal.com/sdk/js?${q}`;
       sc.onload = ok;
-      sc.onerror = () => mal(new Error("No se pudo cargar Stripe."));
+      sc.onerror = () => { sdkCargado = null; mal(new Error(t("No se pudo cargar PayPal. Revisa tu internet e intenta de nuevo."))); };
       document.head.appendChild(sc);
-    });
+    }));
+  }
+  async function llamarPago(cuerpo) {
+    const r = await fetch(urlPago(), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || t("No pudimos iniciar el pago. Intenta de nuevo."));
+    return j;
   }
   function cerrarPagoIntegrado() {
-    if (checkoutActivo) { checkoutActivo.destroy(); checkoutActivo = null; }
+    const cont = document.getElementById("pago-botones");
+    cont.innerHTML = "";
     const modal = document.getElementById("pago-modal");
     if (modal.open) modal.close();
   }
+  function pagoCompletado(numero) {
+    seleccion = [];
+    guardar();
+    pintarSeleccion();
+    document.getElementById("pago-botones").hidden = true;
+    document.getElementById("pago-modal-error").textContent = "";
+    document.getElementById("pago-gracias").hidden = false;
+    const num = document.getElementById("pago-numero");
+    if (numero) {
+      num.innerHTML = `${escapar(t("Tu número de pedido:"))} <strong>${escapar(numero)}</strong><br><small>${escapar(t("Guárdalo para consultar tu pedido en “Mi pedido”."))}</small>`;
+      num.hidden = false;
+    }
+    const wa = document.getElementById("pago-whatsapp-rd");
+    const enlaceWa = whatsappEntregaRD(numero);
+    wa.hidden = !enlaceWa;
+    if (enlaceWa) wa.href = enlaceWa;
+  }
+
+  async function abrirPago(datos) {
+    const cfg = await leerConfigPago();
+    const modal = document.getElementById("pago-modal");
+    const cont = document.getElementById("pago-botones");
+    const errModal = document.getElementById("pago-modal-error");
+    errModal.textContent = "";
+    cont.hidden = false;
+    cont.innerHTML = `<p class="pay-loading">${escapar(t("Cargando el pago seguro…"))}</p>`;
+    document.getElementById("pago-gracias").hidden = true;
+    document.getElementById("pago-numero").hidden = true;
+    document.getElementById("pago-total-modal").textContent = document.getElementById("sum-total").textContent;
+    modal.showModal();
+    const pedido = { items: seleccion, envio: datos, idioma: window.ZEVIX_IDIOMA || "es" };
+
+    if (cfg.simulacion) {
+      // Solo en la computadora, sin claves de PayPal: simula el pago para probar la tienda
+      cont.innerHTML = '<button type="button" class="button button-lime" id="pago-simulado">Pagar (simulación de prueba)</button>';
+      document.getElementById("pago-simulado").addEventListener("click", async (ev) => {
+        ev.target.disabled = true;
+        try {
+          const o = await llamarPago(pedido);
+          const c = await llamarPago({ accion: "capturar", orden: o.id });
+          pagoCompletado(c.numero);
+        } catch (x) { errModal.textContent = x.message; ev.target.disabled = false; }
+      });
+      return;
+    }
+
+    await cargarPayPal(cfg.clientId);
+    cont.innerHTML = "";
+    await window.paypal.Buttons({
+      style: { layout: "vertical", color: "black", shape: "pill", label: "pay", height: 48 },
+      createOrder: async () => {
+        errModal.textContent = "";
+        const o = await llamarPago(pedido).catch((x) => { errModal.textContent = x.message; throw x; });
+        return o.id;
+      },
+      onApprove: async (data, actions) => {
+        try {
+          const c = await llamarPago({ accion: "capturar", orden: data.orderID });
+          if (c.reintentar) { errModal.textContent = c.error; return actions.restart(); }
+          pagoCompletado(c.numero);
+        } catch (x) { errModal.textContent = x.message; }
+      },
+      onCancel: () => { errModal.textContent = t("Pago cancelado. Tu selección sigue guardada."); },
+      onError: () => { if (!errModal.textContent) errModal.textContent = t("No pudimos completar el pago. No se hizo ningún cobro. Intenta de nuevo."); },
+    }).render("#pago-botones");
+  }
+
   // RD: después de pagar, WhatsApp solo para coordinar la entrega (no para pagar ni confirmar disponibilidad)
   function whatsappEntregaRD(numero) {
     let pais = "";
@@ -740,40 +806,6 @@
     if (pais !== "DO" || !tel) return "";
     const texto = encodeURIComponent(`Hola ZEVIX, ya pagué mi pedido${numero ? ` ${numero}` : ""}. Quiero coordinar la entrega.`);
     return `https://wa.me/${tel}?text=${texto}`;
-  }
-
-  async function abrirPagoIntegrado(clientSecret, numero) {
-    const modal = document.getElementById("pago-modal");
-    const cont = document.getElementById("stripe-checkout");
-    cont.hidden = false;
-    cont.innerHTML = '<p class="pay-loading">Cargando el pago seguro…</p>';
-    document.getElementById("pago-gracias").hidden = true;
-    modal.showModal();
-    await cargarStripeJs();
-    stripeJs = stripeJs || window.Stripe(CONFIG.stripePublicKey, { locale: "es" });
-    if (checkoutActivo) checkoutActivo.destroy();
-    cont.innerHTML = "";
-    checkoutActivo = await stripeJs.initEmbeddedCheckout({
-      fetchClientSecret: async () => clientSecret,
-      onComplete: () => {
-        seleccion = [];
-        guardar();
-        pintarSeleccion();
-        if (checkoutActivo) { checkoutActivo.destroy(); checkoutActivo = null; }
-        cont.hidden = true;
-        document.getElementById("pago-gracias").hidden = false;
-        const num = document.getElementById("pago-numero");
-        if (numero) {
-          num.innerHTML = `Tu número de pedido: <strong>${escapar(numero)}</strong><br><small>Guárdalo para consultar tu pedido en “Mi pedido”.</small>`;
-          num.hidden = false;
-        }
-        const wa = document.getElementById("pago-whatsapp-rd");
-        const enlaceWa = whatsappEntregaRD(numero);
-        wa.hidden = !enlaceWa;
-        if (enlaceWa) wa.href = enlaceWa;
-      },
-    });
-    checkoutActivo.mount("#stripe-checkout");
   }
 
   // ---------- Mi pedido ----------
@@ -840,7 +872,7 @@
     document.getElementById("pedido-modal").showModal();
   }
 
-  // Vuelta desde Stripe: ?pago=ok o ?pago=cancelado
+  // Vuelta de una página de pago externa: ?pago=ok o ?pago=cancelado
   function revisarRetornoDePago() {
     const estado = new URLSearchParams(location.search).get("pago");
     if (!estado) return;
@@ -851,7 +883,7 @@
       const enlaceWa = whatsappEntregaRD("");
       if (enlaceWa) {
         // Ventana de gracias con el botón para coordinar la entrega en RD
-        document.getElementById("stripe-checkout").hidden = true;
+        document.getElementById("pago-botones").hidden = true;
         document.getElementById("pago-gracias").hidden = false;
         const wa = document.getElementById("pago-whatsapp-rd");
         wa.href = enlaceWa; wa.hidden = false;
