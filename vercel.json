@@ -1,5 +1,8 @@
 {
   "functions": {
     "api/*.js": { "includeFiles": "{productos.js,servidor/**}" }
-  }
+  },
+  "redirects": [
+    { "source": "/admin", "destination": "/admin.html", "permanent": false }
+  ]
 }
