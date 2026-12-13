@@ -26,7 +26,7 @@
     href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Raleway:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=202612131732" />
+  <link rel="stylesheet" href="styles.css?v=202612131739" />
 </head>
 <body>
   <header class="site-header">
@@ -747,10 +747,25 @@
         </div>
         <p class="card-msg error" id="cuenta-error" aria-live="polite"></p>
         <button type="submit" class="button button-lime cart-send" id="cuenta-btn">Entrar</button>
-        <p class="cart-note">Con tu cuenta ves tus compras, el estado de cada envío y tus datos quedan listos para la próxima compra. ¿Olvidaste tu contraseña? Escríbenos por WhatsApp y te ayudamos.</p>
+        <p class="cart-note" id="cuenta-link-olvide"><button type="button" class="link-btn" data-olvide>¿Olvidaste tu contraseña?</button></p>
+        <p class="cart-note">Con tu cuenta ves tus compras, el estado de cada envío y tus datos quedan listos para la próxima compra.</p>
         <p class="cart-note">¿Compraste sin cuenta? <button type="button" class="link-btn" data-open-pedido>Consulta tu pedido aquí</button></p>
       </form>
     </div>
+    <form id="cuenta-olvide" class="pay-panel" novalidate hidden>
+      <p class="pay-title">Recupera tu contraseña</p>
+      <p class="cart-note" id="olvide-texto">Escribe el correo de tu cuenta y te enviaremos un código de 6 números.</p>
+      <label class="cart-field">Correo electrónico<input name="email" type="email" autocomplete="email" required /></label>
+      <div id="olvide-paso2" hidden>
+        <label class="cart-field">Código de 6 números<input name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" /></label>
+        <label class="cart-field">Contraseña nueva<input name="claveNueva" type="password" autocomplete="new-password" minlength="8" /></label>
+      </div>
+      <p class="card-msg error" id="olvide-error" aria-live="polite"></p>
+      <button type="submit" class="button button-lime cart-send" id="olvide-btn">Enviarme el código</button>
+      <p class="cart-note"><button type="button" class="link-btn" data-olvide-paso="2" id="olvide-ya">Ya tengo un código</button></p>
+      <p class="cart-note">¿No te llega el correo? Revisa spam o escríbenos por <a href="#contacto" data-wa-soporte target="_blank" rel="noopener">WhatsApp</a> y te ayudamos.</p>
+      <p class="cart-note"><button type="button" class="link-btn" data-olvide-volver>← Volver a iniciar sesión</button></p>
+    </form>
     <div id="cuenta-panel" hidden>
       <div class="cuenta-arriba">
         <p class="cuenta-hola" id="cuenta-hola"></p>
@@ -791,9 +806,9 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="i18n.js?v=202612131732"></script>
-  <script src="fichas.js?v=202612131732"></script>
-  <script src="productos.js?v=202612131732"></script>
-  <script src="script.js?v=202612131732"></script>
+  <script src="i18n.js?v=202612131739"></script>
+  <script src="fichas.js?v=202612131739"></script>
+  <script src="productos.js?v=202612131739"></script>
+  <script src="script.js?v=202612131739"></script>
 </body>
 </html>

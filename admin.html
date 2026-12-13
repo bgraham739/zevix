@@ -8,7 +8,7 @@
   <title>ZEVIX · Pedidos</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=202612131732" />
+  <link rel="stylesheet" href="styles.css?v=202612131739" />
   <style>
     body { min-height: 100vh; }
     .adm { width: min(1100px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 60px; }
@@ -62,6 +62,15 @@
     .adm-res-acc { display: flex; gap: 8px; flex-wrap: wrap; }
     .adm-res-filtros { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
     .adm-tab { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); font: 800 0.72rem "Montserrat", sans-serif; letter-spacing: 0.1em; text-transform: uppercase; padding: 10px 12px; cursor: pointer; }
+    .adm-cli { display: grid; grid-template-columns: 1.4fr 1fr auto; gap: 10px 16px; align-items: center; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; margin-bottom: 10px; }
+    .adm-cli small { color: var(--muted); display: block; margin-top: 3px; }
+    .adm-cli-acc { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+    .adm-cli-acc .button { padding: 8px 12px; font-size: 0.66rem; width: auto; }
+    .adm-cli-codigo { grid-column: 1 / -1; background: rgba(198,255,0,.08); border: 1px dashed var(--lime); border-radius: 10px; padding: 10px 14px; font-size: .9rem; }
+    .adm-cli-codigo b { font-size: 1.4rem; letter-spacing: .3em; color: var(--lime); }
+    .adm-aviso-correo { border: 1px solid #b58a00; background: rgba(255,190,0,.08); border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; font-size: .86rem; }
+    .adm-buscar { width: 100%; max-width: 360px; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--text); margin-bottom: 14px; }
+    @media (max-width: 700px) { .adm-cli { grid-template-columns: 1fr; } .adm-cli-acc { justify-content: flex-start; } }
     .adm-tab.activo { color: var(--lime); border-color: var(--lime); }
     .adm-tabla { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
     .adm-tabla th, .adm-tabla td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
@@ -120,6 +129,7 @@
         <button type="button" class="adm-tab" data-tab="lugares">Ventas por zona</button>
         <button type="button" class="adm-tab" data-tab="inventario">Inventario</button>
         <button type="button" class="adm-tab" data-tab="resenas">Reseñas</button>
+        <button type="button" class="adm-tab" data-tab="clientes">Clientes y soporte</button>
       </nav>
       <div id="vista-pedidos">
         <div class="adm-resumen" id="resumen"></div>
@@ -128,6 +138,7 @@
       <div id="vista-lugares" hidden></div>
       <div id="vista-inventario" hidden></div>
       <div id="vista-resenas" hidden></div>
+      <div id="vista-clientes" hidden></div>
     </section>
   </main>
   <dialog class="adm-et-modal" id="etiqueta-modal" aria-labelledby="etiqueta-titulo">
@@ -142,8 +153,8 @@
     </div>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="productos.js?v=202612131732"></script>
-  <script src="admin.js?v=202612131732"></script>
+  <script src="productos.js?v=202612131739"></script>
+  <script src="admin.js?v=202612131739"></script>
   <datalist id="adm-transportistas"><option value="USPS"><option value="UPS"><option value="FedEx"><option value="DHL"><option value="Courier local"></datalist>
 </body>
 </html>

@@ -70,4 +70,18 @@ async function todosLosPedidos() {
   return lista.sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
 }
 
-module.exports = { leer, guardar, borrar, leerPedido, guardarPedido, todosLosPedidos, modo };
+// Todas las claves que empiezan igual (ej. "cliente:") — para el panel de soporte
+async function claves(prefijo) {
+  if (modo() === "redis") {
+    let cursor = "0"; const lista = [];
+    do {
+      const [sig, parte] = await redis("SCAN", cursor, "MATCH", prefijo + "*", "COUNT", "500");
+      cursor = String(sig); lista.push(...(parte || []));
+    } while (cursor !== "0" && lista.length < 20000);
+    return lista;
+  }
+  const d = leerLocal();
+  return Object.keys(d).filter((k) => k.startsWith(prefijo) && !(d[k].vence && d[k].vence < Date.now()));
+}
+
+module.exports = { leer, guardar, borrar, leerPedido, guardarPedido, todosLosPedidos, claves, modo };

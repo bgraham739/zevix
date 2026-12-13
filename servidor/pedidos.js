@@ -75,6 +75,7 @@ async function actualizarPedido(numero, cambios, usuario = "admin") {
     if (aPedido(g).almacen !== usuario) throw new Error("Este pedido no es de tu zona.");
     cambios = { ...cambios, almacen: null };
   }
+  const antes = g.estado;
   if (cambios.estado) {
     if (!ESTADOS[cambios.estado]) throw new Error("Estado no válido.");
     g.estado = cambios.estado;
@@ -86,8 +87,17 @@ async function actualizarPedido(numero, cambios, usuario = "admin") {
   if (cambios.transportista != null) g.transportista = String(cambios.transportista).slice(0, 60);
   if (cambios.rastreo != null) g.rastreo = String(cambios.rastreo).slice(0, 80);
   g.actualizado = new Date().toISOString();
+  // Correo automático a la clienta cuando su pedido sale, llega o se cancela (una sola vez por estado)
+  let correoEnviado = "";
+  const AVISO = { enviado: "correoEnviado", entregado: "correoEntregado", cancelado: "correoCancelado" };
+  const reenviar = cambios.reenviar === "confirmacion" ? "correoConfirmacion" : "";
+  const fn = reenviar || (g.estado !== antes && AVISO[g.estado]) || "";
+  if (fn && !(g.correos || {})[reenviar ? "confirmacion-r" + Date.now() : g.estado]) {
+    const r = await require("./correo")[fn](g).catch(() => ({ enviado: false }));
+    if (r.enviado) { g.correos = { ...(g.correos || {}), [reenviar ? "confirmacion" : g.estado]: g.actualizado }; correoEnviado = (g.cliente || {}).email || ""; }
+  }
   await db.guardarPedido(g);
-  return { ok: true };
+  return { ok: true, correo: correoEnviado };
 }
 
 // Usuarios del panel. Cada uno entra con su contraseña (variables en Vercel):

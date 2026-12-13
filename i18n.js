@@ -12,6 +12,19 @@
     en: {
       // Página y navegación
       // Mi cuenta y pago nuevo (dic. 2026)
+    "Con tu cuenta ves tus compras, el estado de cada envío y tus datos quedan listos para la próxima compra.": "With your account you see your purchases, each shipment’s status, and your details stay ready for next time.",
+    "Listo, tu contraseña cambió y ya entraste a tu cuenta.": "Done, your password changed and you’re signed in.",
+    "Te enviamos un código. Revisa tu correo (y spam).": "We sent you a code. Check your email (and spam).",
+    "Escribe el código de 6 números.": "Enter the 6-digit code.",
+    "← Volver a iniciar sesión": "← Back to sign in",
+    "Ya tengo un código": "I already have a code",
+    "Cambiar mi contraseña": "Change my password",
+    "Enviarme el código": "Send me the code",
+    "Código de 6 números": "6-digit code",
+    "Escribe el código de 6 números que te enviamos y tu contraseña nueva.": "Enter the 6-digit code we sent you and your new password.",
+    "Escribe el correo de tu cuenta y te enviaremos un código de 6 números.": "Enter your account email and we’ll send you a 6-digit code.",
+    "Recupera tu contraseña": "Reset your password",
+    "¿Olvidaste tu contraseña?": "Forgot your password?",
       "Mis pedidos": "My orders",
       "Historial": "History",
       "Ajustes": "Settings",

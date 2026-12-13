@@ -60,6 +60,7 @@
           <div class="adm-acciones">
             <button class="button button-lime" type="submit">Guardar</button>
             <button class="button button-ghost" type="button" data-etiqueta="${esc(p.pagoId || p.numero)}">Imprimir etiqueta</button>
+            ${p.cliente.email ? `<button class="button button-ghost" type="button" data-reenviar="${esc(p.pagoId || p.numero)}">Reenviar correo de confirmación</button>` : ""}
             ${tel ? `<a class="button button-ghost" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${msg}">WhatsApp cliente</a>` : ""}
             ${enPayPal ? `<a class="button button-ghost" target="_blank" rel="noopener" href="${enPayPal}">Ver en PayPal</a>` : ""}
           </div>
@@ -140,13 +141,23 @@
     try {
       const cambios = { estado: f.estado.value, transportista: f.transportista.value, rastreo: f.rastreo.value };
       if (f.almacen) cambios.almacen = f.almacen.value;
-      await llamar("POST", { pagoId: id, ...cambios });
+      const r = await llamar("POST", { pagoId: id, ...cambios });
       const p = pedidos.find((x) => x.pagoId === id);
       if (p) Object.assign(p, cambios);
       if (p && !esAdmin() && p.almacen !== usuario.id) pedidos = pedidos.filter((x) => x !== p);
       pintar();
-      avisar("Pedido actualizado");
+      avisar(r.correo ? `Pedido actualizado · correo enviado a ${r.correo}` : "Pedido actualizado");
     } catch (x) { avisar(x.message); }
+  });
+  $("lista").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-reenviar]");
+    if (!b) return;
+    b.disabled = true;
+    try {
+      const r = await llamar("POST", { pagoId: b.dataset.reenviar, reenviar: "confirmacion" });
+      avisar(r.correo ? `Correo enviado a ${r.correo}` : "No se envió: los correos aún no están activados.");
+    } catch (x) { avisar(x.message); }
+    b.disabled = false;
   });
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-filtro]");
@@ -262,6 +273,8 @@
     $("vista-lugares").hidden = p !== "lugares";
     $("vista-inventario").hidden = p !== "inventario";
     $("vista-resenas").hidden = p !== "resenas";
+    $("vista-clientes").hidden = p !== "clientes";
+    if (p === "clientes") cargarClientes();
     if (p === "lugares") pintarLugares();
     if (p === "inventario") cargarInventario();
     if (p === "resenas") cargarResenas();
@@ -315,6 +328,62 @@
       pintarResenas();
     } catch (x) { avisar(x.message); b.disabled = false; }
   });
+  // ---------- Clientes y soporte de cuentas (solo administrador) ----------
+  let clientes = [], correoActivo = false, buscaCli = "", codigos = {};
+  async function cargarClientes() {
+    $("vista-clientes").innerHTML = '<p class="adm-vacio">Cargando clientes…</p>';
+    try { const r = await llamar("GET", null, "?clientes=1"); clientes = r.clientes || []; correoActivo = r.correoActivo; pintarClientes(); }
+    catch (e) { $("vista-clientes").innerHTML = `<p class="adm-vacio">${esc(e.message)}</p>`; }
+  }
+  function pintarClientes() {
+    const q = buscaCli.toLowerCase();
+    const lista = clientes.filter((c) => !q || [c.nombre, c.email, c.telefono].join(" ").toLowerCase().includes(q));
+    const wa = (c) => {
+      const tel = String(c.telefono || "").replace(/\D/g, "");
+      return tel ? `https://wa.me/${tel.length === 10 ? "1" + tel : tel}?text=${encodeURIComponent(`Hola ${c.nombre.split(" ")[0]}, te escribimos de ZEVIX.`)}` : "";
+    };
+    $("vista-clientes").innerHTML = `
+      ${correoActivo ? "" : `<div class="adm-aviso-correo">⚠️ Los correos automáticos aún <b>no están activados</b>. Mientras tanto usa <b>«Código por WhatsApp»</b>: te muestra un código y se lo dictas a la clienta.</div>`}
+      <p class="adm-nota">Cuentas creadas en la tienda: <b>${clientes.length}</b>. Si una clienta olvidó su contraseña, ella misma puede tocar <b>«¿Olvidaste tu contraseña?»</b> en Mi cuenta.
+        Si no le llega el correo, aquí puedes ayudarla.</p>
+      <input class="adm-buscar" id="cli-buscar" type="search" placeholder="Buscar por nombre, correo o teléfono" value="${esc(buscaCli)}">
+      ${lista.length ? lista.map((c) => `
+        <article class="adm-cli">
+          <div><strong>${esc(c.nombre || "—")}</strong>${c.bloqueada ? ' <span class="adm-tag">Bloqueada</span>' : ""}
+            <small>${esc(c.email)}</small><small>${esc(c.telefono || "")}</small></div>
+          <div><small>Cuenta desde ${c.creado ? new Date(c.creado).toLocaleDateString("es-DO") : "—"}</small>
+            <small>${c.pedidos} pedido${c.pedidos === 1 ? "" : "s"}</small>
+            <small>${c.dir ? esc([c.dir.ciudad, c.dir.estado, c.dir.pais].filter(Boolean).join(", ")) : ""}</small></div>
+          <div class="adm-cli-acc">
+            ${correoActivo ? `<button class="button button-lime" data-sop="enviarCodigo" data-email="${esc(c.email)}">Enviar código al correo</button>` : ""}
+            <button class="button button-ghost" data-sop="codigoManual" data-email="${esc(c.email)}">Código por WhatsApp</button>
+            ${c.bloqueada || c.intentos ? `<button class="button button-ghost" data-sop="desbloquear" data-email="${esc(c.email)}">Desbloquear</button>` : ""}
+            <button class="button button-ghost" data-sop="cerrarSesiones" data-email="${esc(c.email)}">Cerrar sus sesiones</button>
+            ${wa(c) ? `<a class="button button-ghost" href="${wa(c)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
+          </div>
+          ${codigos[c.email] ? `<div class="adm-cli-codigo">Código para <b>${esc(c.email)}</b>: <b>${esc(codigos[c.email])}</b> — válido 15 minutos.
+            Dile que entre a <b>Mi cuenta → ¿Olvidaste tu contraseña? → Ya tengo un código</b>.</div>` : ""}
+        </article>`).join("") : '<p class="adm-vacio">Todavía no hay cuentas.</p>'}`;
+  }
+  $("vista-clientes").addEventListener("input", (e) => {
+    if (e.target.id !== "cli-buscar") return;
+    buscaCli = e.target.value; const pos = e.target.selectionStart;
+    pintarClientes(); const i = $("cli-buscar"); i.focus(); i.setSelectionRange(pos, pos);
+  });
+  $("vista-clientes").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-sop]");
+    if (!b) return;
+    if (b.dataset.sop === "cerrarSesiones" && !confirm("¿Cerrar la sesión de esta clienta en todos sus dispositivos?")) return;
+    b.disabled = true;
+    try {
+      const r = await llamar("POST", { email: b.dataset.email, accion: b.dataset.sop }, "?clientes=1");
+      if (r.codigo) codigos[b.dataset.email] = r.codigo;
+      avisar(r.mensaje || "Listo");
+      if (b.dataset.sop === "desbloquear") return cargarClientes();
+      pintarClientes();
+    } catch (x) { avisar(x.message); b.disabled = false; }
+  });
+
   $("zonas").addEventListener("click", (e) => {
     const b = e.target.closest("[data-zona]");
     if (!b || !esAdmin()) return;

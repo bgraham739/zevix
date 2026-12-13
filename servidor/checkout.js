@@ -360,6 +360,13 @@ async function capturarOrden(ordenId, leer) {
   await db.guardarPedido(pedido);
   await db.borrar(`borrador:${ordenId}`);
   if (pedido.cuenta) await require("./cuentas").recordarDatos(pedido.cuenta, pedido).catch(() => {});
+  // Correos de ZEVIX (además del recibo de PayPal): confirmación a la clienta y aviso a la marca. Si fallan, el pago sigue bien.
+  const correo = require("./correo");
+  const [conf] = await Promise.allSettled([correo.correoConfirmacion(pedido), correo.correoAvisoMarca(pedido)]);
+  if (conf.status === "fulfilled" && conf.value.enviado) {
+    pedido.correos = { ...(pedido.correos || {}), confirmacion: new Date().toISOString() };
+    await db.guardarPedido(pedido).catch(() => {});
+  }
   return { ok: true, numero: pedido.numero, pais: dir.pais, email: pedido.cliente.email };
 }
 

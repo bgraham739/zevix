@@ -3,6 +3,8 @@ const { listarPedidos, actualizarPedido, usuarioPanel, pedidosDe } = require("..
 const { permitirOrigen, cuerpo } = require("../servidor/cors");
 const { inventario, guardarInventario } = require("../servidor/inventario");
 const { todasLasResenas, moderarResena } = require("../servidor/resenas");
+const { listarClientes, soporte } = require("../servidor/cuentas");
+const { configurado } = require("../servidor/correo");
 
 module.exports = async (req, res) => {
   permitirOrigen(req, res);
@@ -26,10 +28,16 @@ module.exports = async (req, res) => {
       if (req.method === "GET") return res.status(200).json({ resenas: await todasLasResenas() });
       if (req.method === "POST") { const b = cuerpo(req); return res.status(200).json(await moderarResena(b.pagoId, b.id, b.estado)); }
     }
+    // Clientes / soporte de cuentas: solo el administrador
+    if (String(req.url || "").includes("clientes")) {
+      if (usuario.id !== "admin") return res.status(403).json({ error: "Solo el administrador da soporte a las cuentas." });
+      if (req.method === "GET") return res.status(200).json({ clientes: await listarClientes(), correoActivo: configurado() });
+      if (req.method === "POST") return res.status(200).json(await soporte(cuerpo(req)));
+    }
     if (req.method === "GET") return res.status(200).json({ usuario, pedidos: pedidosDe(usuario, await listarPedidos()) });
     if (req.method === "POST") {
-      const { pagoId, estado, almacen, transportista, rastreo } = cuerpo(req);
-      return res.status(200).json(await actualizarPedido(pagoId, { estado, almacen, transportista, rastreo }, usuario.id));
+      const { pagoId, estado, almacen, transportista, rastreo, reenviar } = cuerpo(req);
+      return res.status(200).json(await actualizarPedido(pagoId, { estado, almacen, transportista, rastreo, reenviar }, usuario.id));
     }
     res.status(405).json({ error: "Método no permitido" });
   } catch (e) {

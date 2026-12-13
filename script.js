@@ -771,6 +771,53 @@
     f.clave.autocomplete = modo === "registrar" ? "new-password" : "current-password";
     document.getElementById("cuenta-btn").textContent = t(modo === "registrar" ? "Crear mi cuenta" : "Entrar");
     document.getElementById("cuenta-error").textContent = "";
+    document.getElementById("cuenta-link-olvide").hidden = modo === "registrar";
+    verOlvide(false);
+  }
+  // ---------- Olvidé mi contraseña ----------
+  let pasoOlvide = 1;
+  function verOlvide(si, paso = 1) {
+    const f = document.getElementById("cuenta-olvide");
+    f.hidden = !si;
+    document.getElementById("cuenta-form").hidden = si;
+    document.querySelector("#cuenta-acceso .cuenta-tabs").hidden = si;
+    if (!si) return;
+    pasoOlvide = paso;
+    const correoLogin = document.getElementById("cuenta-form").email.value;
+    if (correoLogin && !f.email.value) f.email.value = correoLogin;
+    document.getElementById("olvide-paso2").hidden = paso !== 2;
+    document.getElementById("olvide-ya").hidden = paso === 2;
+    document.getElementById("olvide-btn").textContent = t(paso === 2 ? "Cambiar mi contraseña" : "Enviarme el código");
+    document.getElementById("olvide-texto").textContent = t(paso === 2
+      ? "Escribe el código de 6 números que te enviamos y tu contraseña nueva."
+      : "Escribe el correo de tu cuenta y te enviaremos un código de 6 números.");
+    document.getElementById("olvide-error").textContent = "";
+    (paso === 2 ? f.codigo : f.email).focus();
+  }
+  async function enviarOlvide(e) {
+    e.preventDefault();
+    const f = e.target, err = document.getElementById("olvide-error"), btn = document.getElementById("olvide-btn");
+    err.textContent = "";
+    if (!f.email.checkValidity() || !f.email.value.trim()) { f.email.focus(); err.textContent = t("Revisa el correo electrónico."); return; }
+    if (pasoOlvide === 2) {
+      if (!/^\d{6}$/.test(f.codigo.value.trim())) { f.codigo.focus(); err.textContent = t("Escribe el código de 6 números."); return; }
+      if (f.claveNueva.value.length < 8) { f.claveNueva.focus(); err.textContent = t("La contraseña debe tener al menos 8 caracteres."); return; }
+    }
+    btn.disabled = true;
+    try {
+      if (pasoOlvide === 1) {
+        await llamarCuenta({ accion: "olvide", email: f.email.value });
+        verOlvide(true, 2);
+        avisar(t("Te enviamos un código. Revisa tu correo (y spam)."));
+      } else {
+        const j = await llamarCuenta({ accion: "restablecer", email: f.email.value, codigo: f.codigo.value.trim(), claveNueva: f.claveNueva.value });
+        ponerSesion(j.token); cuentaActual = j.cuenta; f.reset(); pintarAvisoCuenta();
+        document.getElementById("cuenta-modal").close();
+        verOlvide(false);
+        avisar(t("Listo, tu contraseña cambió y ya entraste a tu cuenta."));
+      }
+    } catch (x) { err.textContent = x.message; }
+    btn.disabled = false;
   }
   const NOMBRE_ESTADO = { pagado: "Pagado", preparando: "Preparando", enviado: "Enviado", entregado: "Entregado", cancelado: "Cancelado" };
   const EN_CURSO = ["pagado", "preparando", "enviado"];
@@ -902,6 +949,12 @@
   function iniciarCuenta() {
     document.querySelectorAll("[data-campos-dir]").forEach(camposDireccion);
     document.getElementById("cuenta-form").addEventListener("submit", enviarCuenta);
+    document.getElementById("cuenta-olvide").addEventListener("submit", enviarOlvide);
+    const wa = String(CONFIG.whatsapp || "").replace(/\D/g, "");
+    document.querySelectorAll("[data-wa-soporte]").forEach((a) => {
+      if (wa) a.href = `https://wa.me/${wa}?text=${encodeURIComponent("Hola ZEVIX, olvidé la contraseña de mi cuenta y necesito ayuda.")}`;
+      else a.removeAttribute("target");
+    });
     document.getElementById("cuenta-datos").addEventListener("submit", guardarDatosCuenta);
     document.getElementById("cuenta-clave").addEventListener("submit", cambiarClave);
     document.getElementById("cuenta-salir").addEventListener("click", async () => {
@@ -914,6 +967,9 @@
       if (e.target.closest("[data-close-cuenta]")) document.getElementById("cuenta-modal").close();
       const tab = e.target.closest("[data-cuenta-tab]");
       if (tab) cambiarModoCuenta(tab.dataset.cuentaTab);
+      if (e.target.closest("[data-olvide]")) verOlvide(true, 1);
+      if (e.target.closest("[data-olvide-paso]")) verOlvide(true, 2);
+      if (e.target.closest("[data-olvide-volver]")) verOlvide(false);
       const sec = e.target.closest("[data-cuenta-seccion]");
       if (sec) verSeccionCuenta(sec.dataset.cuentaSeccion);
       const rep = e.target.closest("[data-repetir]");
