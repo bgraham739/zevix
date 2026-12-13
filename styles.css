@@ -1406,3 +1406,4 @@ section[id] { scroll-margin-top: 90px; }
   .main-nav { order: 3; width: 100%; justify-content: center; gap: 22px; padding: 4px 0 12px; }
 }
 .main-nav a.con-sesion { color: var(--lime); }
+.cart-field[hidden] { display: none; }
