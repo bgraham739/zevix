@@ -161,7 +161,7 @@ window.ZEVIX_PRODUCTOS = [
     descripcion: "Top manga larga con cutout frontal + legging. Un set completo." },
 
   // ---------- NUEVAS DEL DOSIER (fotos de las publicaciones de Instagram) ----------
-  { id: "M11", genero: "men", categoria: "accesorios", nombre: "Performance Socks (3 pares)", linea: "CORE", precio: 11.99, mercado: 20, colorFoto: "BLACK", tallas: ["39–42", "43–46"],
+  { id: "M11", genero: "men", categoria: "accesorios", nombre: "Performance Socks (3 pares)", linea: "CORE", precio: 2.00, mercado: 20, colorFoto: "BLACK", tallas: ["39–42", "43–46"],
     descripcion: "Calcetines con compresión ligera y soporte en el arco." },
   { id: "W11", genero: "women", categoria: "sets", vistas: ["lado", "espalda"], ajustada: true, nombre: "Flex Seamless Set", linea: "FLEX", precio: 79.99, mercado: 95, colorFoto: "MAUVE",
     descripcion: "Set sin costuras: top manga larga + legging. Moldea y no se transparenta." },
