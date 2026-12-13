@@ -69,6 +69,7 @@ window.ZEVIX_COLORES = {
   BLACK: { nombre: "Negro", hex: "#161616" },
   STEEL_GRAY: { nombre: "Gris acero", hex: "#6c7075" },
   NAVY: { nombre: "Azul marino", hex: "#1f2a44" },
+  BEIGE: { nombre: "Beige", hex: "#c2ad8a" },
   OLIVE: { nombre: "Olivo", hex: "#5b6237" },
   CLOUD: { nombre: "Blanco nube", hex: "#efece5" },
   MOCHA: { nombre: "Mocha", hex: "#8a6a55" },
@@ -81,13 +82,14 @@ window.ZEVIX_COLORES = {
 
 /*
   PALETAS POR GÉNERO (ordenadas de más a menos vendido esperado)
-  Hombre: solo los 3 colores principales (decisión del dueño, dic. 2026).
+  Hombre: negro, gris acero, azul marino y beige (decisión del dueño, dic. 2026).
+  "masColores" agrega colores a una prenda puntual (ej. medias en blanco).
   Mujer: los tonos que ya usa la marca en Instagram (malva, lima) + tendencia 2026.
   Regla de línea: las prendas ajustadas (licras, bikers) NO van en Blanco nube,
   porque transparenta.
 */
 const PALETA = {
-  men: ["BLACK", "STEEL_GRAY", "NAVY"],
+  men: ["BLACK", "STEEL_GRAY", "NAVY", "BEIGE"],
   women: ["BLACK", "MAUVE", "LIME", "MOCHA", "SAGE", "CLOUD_BLUE", "LAVENDER", "STEEL_GRAY", "CLOUD"],
   unisex: ["BLACK", "STEEL_GRAY", "NAVY"],
 };
@@ -161,7 +163,7 @@ window.ZEVIX_PRODUCTOS = [
     descripcion: "Top manga larga con cutout frontal + legging. Un set completo." },
 
   // ---------- NUEVAS DEL DOSIER (fotos de las publicaciones de Instagram) ----------
-  { id: "M11", genero: "men", categoria: "accesorios", vistas: ["lado", "espalda"], nombre: "Performance Socks (3 pares)", linea: "CORE", precio: 2.00, mercado: 20, colorFoto: "BLACK", tallas: ["39–42", "43–46"],
+  { id: "M11", genero: "men", categoria: "accesorios", vistas: ["lado", "espalda"], nombre: "Performance Socks (3 pares)", linea: "CORE", masColores: ["CLOUD"], precio: 2.00, mercado: 20, colorFoto: "BLACK", tallas: ["39–42", "43–46"],
     descripcion: "Calcetines con compresión ligera y soporte en el arco." },
   { id: "W11", genero: "women", categoria: "sets", vistas: ["lado", "espalda"], ajustada: true, nombre: "Flex Seamless Set", linea: "FLEX", precio: 79.99, mercado: 95, colorFoto: "MAUVE",
     descripcion: "Set sin costuras: top manga larga + legging. Moldea y no se transparenta." },
@@ -178,7 +180,7 @@ window.ZEVIX_PRODUCTOS = [
   { id: "A01", genero: "unisex", categoria: "accesorios", vistas: ["lado"], nombre: "Performance Cap", linea: "CORE", etiqueta: "Lanzamiento", precio: 13.99, mercado: 28, colorFoto: "BLACK",
     descripcion: "Gorra ligera y ajustable con logo bordado." },
 ].map((p) => {
-  let colores = PALETA[p.genero].filter((c) => !(p.ajustada && c === "CLOUD"));
+  let colores = [...PALETA[p.genero], ...(p.masColores || [])].filter((c) => !(p.ajustada && c === "CLOUD"));
   // El color de la foto va primero, para que lo que se ve sea lo que se elige.
   if (p.colorFoto) colores = [p.colorFoto, ...colores.filter((c) => c !== p.colorFoto)];
   return {
