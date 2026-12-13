@@ -947,6 +947,7 @@
     } catch (x) { msg.textContent = x.message; }
   }
   function iniciarCuenta() {
+    iniciarBuscar();
     document.querySelectorAll("[data-campos-dir]").forEach(camposDireccion);
     document.getElementById("cuenta-form").addEventListener("submit", enviarCuenta);
     document.getElementById("cuenta-olvide").addEventListener("submit", enviarOlvide);
@@ -977,6 +978,40 @@
     });
     if (location.hash === "#mi-cuenta") abrirCuenta();
     refrescarCuenta();
+  }
+
+  // ---------- Buscar prendas ----------
+  const sinAcento = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const SINONIMOS = { medias: "socks calcetines", calcetines: "socks medias", gorra: "cap", sudadera: "hoodie", camiseta: "tee top", pantalon: "jogger pants" };
+  function textoBusqueda(p) {
+    const cats = window.ZEVIX_CATEGORIAS || {};
+    return sinAcento([p.nombre, t(p.nombre), p.descripcion, t(p.descripcion || ""), p.linea, cats[p.categoria], t(cats[p.categoria] || ""), p.categoria,
+      p.genero === "women" ? "mujer mujeres dama women" : "hombre hombres caballero men",
+      ...p.colores.map((c) => `${COLORES[c].nombre} ${t(COLORES[c].nombre)} ${c.replace("_", " ")}`)].join(" "));
+  }
+  function buscar(q) {
+    const palabras = sinAcento(q).split(/\s+/).filter(Boolean).map((w) => [w, ...(SINONIMOS[w] || "").split(" ").filter(Boolean)]);
+    const res = document.getElementById("buscar-res"), cuantos = document.getElementById("buscar-cuantos");
+    if (!palabras.length) { res.innerHTML = ""; cuantos.textContent = t("Escribe el nombre, tipo o color de la prenda."); return; }
+    const lista = PRODUCTOS.filter((p) => { const tx = textoBusqueda(p); return palabras.every((opc) => opc.some((w) => tx.includes(w))); });
+    cuantos.textContent = lista.length ? `${lista.length} ${t(lista.length === 1 ? "prenda" : "prendas")}` : t("No encontramos prendas con esa búsqueda. Prueba otra palabra.");
+    res.innerHTML = lista.map((p) => {
+      // si buscó un color, abre la prenda en ese color
+      const color = p.colores.find((c) => palabras.some((opc) => opc.some((w) => sinAcento(`${COLORES[c].nombre} ${t(COLORES[c].nombre)}`).includes(w)))) || "";
+      return `<button type="button" class="buscar-item" data-buscar-id="${p.id}" data-buscar-color="${color}">
+        ${foto(p, "", color)}<strong>${escapar(t(p.nombre))}</strong><span>${dinero(p.precio)}</span></button>`;
+    }).join("");
+  }
+  function iniciarBuscar() {
+    const d = document.getElementById("buscar-modal"), inp = document.getElementById("buscar-input");
+    if (!d) return;
+    document.addEventListener("click", (e) => {
+      if (e.target.closest("[data-open-buscar]")) { d.showModal(); inp.select(); buscar(inp.value); }
+      if (e.target.closest("[data-close-buscar]") || e.target === d) d.close();
+      const it = e.target.closest("[data-buscar-id]");
+      if (it) { d.close(); abrirProducto(it.dataset.buscarId, it.dataset.buscarColor || undefined); }
+    });
+    inp.addEventListener("input", () => buscar(inp.value));
   }
 
   // ---------- Mi pedido ----------

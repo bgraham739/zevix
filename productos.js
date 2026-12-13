@@ -163,8 +163,8 @@ window.ZEVIX_PRODUCTOS = [
     descripcion: "Top manga larga con cutout frontal + legging. Un set completo." },
 
   // ---------- NUEVAS DEL DOSIER (fotos de las publicaciones de Instagram) ----------
-  { id: "M11", genero: "men", categoria: "accesorios", vistas: ["lado", "espalda"], nombre: "Performance Socks (3 pares)", linea: "CORE", masColores: ["CLOUD"], precio: 11.99, mercado: 20, colorFoto: "BLACK", tallas: ["39–42", "43–46"],
-    descripcion: "Calcetines con compresión ligera y soporte en el arco." },
+  { id: "M11", genero: "men", categoria: "accesorios", vistas: ["lado", "espalda"], nombre: "Performance Socks", linea: "CORE", masColores: ["CLOUD"], precio: 2.00, mercado: 8, colorFoto: "BLACK", tallas: ["39–42", "43–46"],
+    descripcion: "Calcetines con compresión ligera y soporte en el arco. Se venden por par: elige cada color que quieras." },
   { id: "W11", genero: "women", categoria: "sets", vistas: ["lado", "espalda"], ajustada: true, nombre: "Flex Seamless Set", linea: "FLEX", precio: 79.99, mercado: 95, colorFoto: "MAUVE",
     descripcion: "Set sin costuras: top manga larga + legging. Moldea y no se transparenta." },
   { id: "W12", genero: "women", categoria: "tops", vistas: ["lado", "espalda"], nombre: "Flex Racerback Bra", linea: "FLEX", precio: 24.99, mercado: 40, colorFoto: "LIME",
@@ -173,8 +173,8 @@ window.ZEVIX_PRODUCTOS = [
     descripcion: "Vestido deportivo con short interno. Del court a la calle." },
   { id: "W14", genero: "women", categoria: "accesorios", vistas: ["lado", "espalda"], nombre: "Flex Headband", linea: "FLEX", precio: 4.99, mercado: 14, colorFoto: "MAUVE", tallas: ["Única"],
     descripcion: "Cinta deportiva antideslizante que absorbe el sudor." },
-  { id: "W15", genero: "women", categoria: "accesorios", nombre: "High Socks (3 pares)", linea: "CORE", precio: 11.99, mercado: 20, colorFoto: "CLOUD", tallas: ["35–38", "39–42"],
-    descripcion: "Calcetines altos con compresión ligera." },
+  { id: "W15", genero: "women", categoria: "accesorios", nombre: "High Socks", linea: "CORE", precio: 4.99, mercado: 8, colorFoto: "CLOUD", tallas: ["35–38", "39–42"],
+    descripcion: "Calcetines altos con compresión ligera. Se venden por par: elige cada color que quieras." },
 
   // ---------- ACCESORIOS (aparecen en Hombre y Mujer) ----------
   { id: "A01", genero: "unisex", categoria: "accesorios", vistas: ["lado"], nombre: "Performance Cap", linea: "CORE", etiqueta: "Lanzamiento", precio: 13.99, mercado: 28, colorFoto: "BLACK",

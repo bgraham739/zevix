@@ -53,7 +53,7 @@ window.ZEVIX_FICHAS = {
  "M11": {
   "tela": "75% algodón peinado / 22% poliamida / 3% elastano",
   "fit": "Tallas 39–42 y 43–46",
-  "detalles": "Compresión ligera, transpirables, empaque de 3 pares con faja de marca"
+  "detalles": "Compresión ligera y transpirables. Se venden por par, en el color que elijas"
  },
  "W01": {
   "tela": "78% nylon / 22% elastano, doble capa",
@@ -128,7 +128,7 @@ window.ZEVIX_FICHAS = {
  "W15": {
   "tela": "75% algodón peinado / 22% poliamida / 3% elastano",
   "fit": "Tallas 35–38 y 39–42",
-  "detalles": "Compresión ligera, transpirables, empaque de 3 pares con faja de marca"
+  "detalles": "Compresión ligera y transpirables. Se venden por par, en el color que elijas"
  },
  "A01": {
   "tela": "100% poliéster técnico ligero (o nylon)",

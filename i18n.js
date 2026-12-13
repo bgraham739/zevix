@@ -12,6 +12,13 @@
     en: {
       // Página y navegación
       // Mi cuenta y pago nuevo (dic. 2026)
+      "No encontramos prendas con esa búsqueda. Prueba otra palabra.": "No products match that search. Try another word.",
+      "prendas": "items",
+      "prenda": "item",
+      "Escribe el nombre, tipo o color de la prenda.": "Type the product name, type or color.",
+      "Busca: legging, hoodie, medias, negro, mujer…": "Search: legging, hoodie, socks, black, women…",
+      "Buscar prendas": "Search products",
+      "Buscar": "Search",
     "Con tu cuenta ves tus compras, el estado de cada envío y tus datos quedan listos para la próxima compra.": "With your account you see your purchases, each shipment’s status, and your details stay ready for next time.",
     "Listo, tu contraseña cambió y ya entraste a tu cuenta.": "Done, your password changed and you’re signed in.",
     "Te enviamos un código. Revisa tu correo (y spam).": "We sent you a code. Check your email (and spam).",
@@ -483,12 +490,12 @@
       "Chaqueta ligera de cuello alto con cierre frontal.": "Lightweight high-neck jacket with a front zip.",
       "Relaxed y cómodo para antes y después de entrenar.": "Relaxed and comfy for before and after training.",
       "Top manga larga con cutout frontal + legging. Un set completo.": "Long-sleeve top with front cut-out + leggings. A complete set.",
-      "Calcetines con compresión ligera y soporte en el arco.": "Socks with light compression and arch support.",
+      "Calcetines con compresión ligera y soporte en el arco. Se venden por par: elige cada color que quieras.": "Socks with light compression and arch support. Sold per pair: pick each color you want.",
       "Set sin costuras: top manga larga + legging. Moldea y no se transparenta.": "Seamless set: long-sleeve top + leggings. Sculpting and not see-through.",
       "Espalda deportiva racerback con soporte medio.": "Sporty racerback with medium support.",
       "Vestido deportivo con short interno. Del court a la calle.": "Sport dress with built-in shorts. From the court to the street.",
       "Cinta deportiva antideslizante que absorbe el sudor.": "Non-slip, sweat-wicking sports headband.",
-      "Calcetines altos con compresión ligera.": "High socks with light compression.",
+      "Calcetines altos con compresión ligera. Se venden por par: elige cada color que quieras.": "High socks with light compression. Sold per pair: pick each color you want.",
       "Gorra ligera y ajustable con logo bordado.": "Lightweight adjustable cap with embroidered logo.",
       // Fichas (tela, ajuste, beneficios)
       "88% poliéster / 12% elastano, jersey técnico": "88% polyester / 12% elastane, technical jersey",
@@ -519,7 +526,7 @@
       "Secado rápido, transpirable, recuperación excelente": "Quick-dry, breathable, excellent recovery",
       "75% algodón peinado / 22% poliamida / 3% elastano": "75% combed cotton / 22% polyamide / 3% elastane",
       "Tallas 39–42 y 43–46": "Sizes 39–42 and 43–46",
-      "Compresión ligera, transpirables, empaque de 3 pares con faja de marca": "Light compression, breathable, 3-pair pack with branded band",
+      "Compresión ligera y transpirables. Se venden por par, en el color que elijas": "Light compression and breathable. Sold per pair, in the color you choose",
       "78% nylon / 22% elastano, doble capa": "78% nylon / 22% elastane, double layer",
       "Soporte medio, tirantes deportivos": "Medium support, sporty straps",
       "Soft-touch, recuperación excelente, acabado mate": "Soft-touch, excellent recovery, matte finish",
