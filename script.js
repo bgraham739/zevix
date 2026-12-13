@@ -714,11 +714,60 @@
       : `<button type="button" class="link-btn" data-open-cuenta>${escapar(t("Inicia sesión o crea tu cuenta"))}</button> ${escapar(t("para guardar tus compras y tus datos (opcional)."))}`;
     document.querySelectorAll("[data-cuenta-nav]").forEach((a) => { a.textContent = t("Mi cuenta"); a.classList.toggle("con-sesion", Boolean(cuentaActual)); });
   }
+  // Campos de dirección (país, calle, ciudad, provincia/estado, ZIP) para crear la cuenta y para "Mis datos"
+  function camposDireccion(caja) {
+    caja.innerHTML = `
+      <label class="cart-field">${escapar(t("País"))}<select name="pais" autocomplete="country">
+        <option value="">${escapar(t("Elige el país"))}</option><option value="DO">${escapar(t("República Dominicana"))}</option>
+        <option value="US">${escapar(t("Estados Unidos"))}</option><option value="PR">Puerto Rico</option></select></label>
+      <label class="cart-field">${escapar(t("Dirección (calle, número, edificio)"))}<input name="linea1" type="text" autocomplete="address-line1" /></label>
+      <label class="cart-field">${escapar(t("Apartamento, sector o referencia"))}<input name="linea2" type="text" autocomplete="address-line2" /></label>
+      <div class="cart-row">
+        <label class="cart-field">${escapar(t("Ciudad"))}<input name="ciudad" type="text" autocomplete="address-level2" /></label>
+        <label class="cart-field">${escapar(t("Provincia / estado"))}<select name="provincia" autocomplete="address-level1"></select></label>
+      </div>
+      <label class="cart-field">${escapar(t("Código postal (ZIP)"))}<input name="postal" type="text" autocomplete="postal-code" /></label>`;
+    const f = caja.closest("form");
+    f.pais.addEventListener("change", () => opcionesProvincia(f));
+    opcionesProvincia(f);
+  }
+  function opcionesProvincia(f, valor) {
+    const pais = f.pais.value;
+    const ops = pais === "DO" ? (window.ZEVIX_PROVINCIAS_DO || []).map((p) => [p, p])
+      : pais === "US" ? Object.entries(window.ZEVIX_ESTADOS_US || {}).map(([c, n]) => [c, `${n} (${c})`])
+      : pais === "PR" ? [["PR", "Puerto Rico"]] : [];
+    const previo = valor != null ? valor : f.provincia.value;
+    f.provincia.innerHTML = `<option value="">${escapar(t(pais === "US" ? "Elige el estado" : "Elige la provincia"))}</option>` +
+      ops.map(([v, n]) => `<option value="${escapar(v)}">${escapar(n)}</option>`).join("");
+    if (ops.some(([v]) => v === previo)) f.provincia.value = previo;
+    if (pais === "PR") f.provincia.value = "PR";
+  }
+  function ponerDireccion(f, d) {
+    d = d || {};
+    f.pais.value = d.pais || "";
+    opcionesProvincia(f, d.estado || "");
+    for (const k of ["linea1", "linea2", "ciudad", "postal"]) f[k].value = d[k] || "";
+  }
+  // Lee y revisa la dirección; devuelve { dir } o { error, campo }
+  function leerDireccion(f) {
+    const v = (k) => f[k].value.trim();
+    const pais = v("pais");
+    if (!pais) return { error: t("Elige el país de envío."), campo: f.pais };
+    if (!v("linea1")) return { error: t("Escribe tu dirección."), campo: f.linea1 };
+    if (!v("ciudad")) return { error: t("Escribe la ciudad."), campo: f.ciudad };
+    if (!v("provincia")) return { error: t(pais === "US" ? "Elige el estado de envío." : "Elige la provincia de envío."), campo: f.provincia };
+    const usa = pais === "US" || pais === "PR";
+    if (usa && !/^\d{5}(-\d{4})?$/.test(v("postal"))) return { error: t("Escribe el código postal (ZIP) de 5 dígitos."), campo: f.postal };
+    if (usa && (!/\d/.test(v("linea1")) || v("linea1").length < 6)) return { error: t("Escribe la dirección exacta: número y calle."), campo: f.linea1 };
+    return { dir: { pais, linea1: v("linea1"), linea2: v("linea2"), ciudad: v("ciudad"), estado: v("provincia"), postal: v("postal") } };
+  }
+
   function cambiarModoCuenta(modo) {
     modoCuenta = modo;
     document.querySelectorAll("[data-cuenta-tab]").forEach((b) => b.classList.toggle("activa", b.dataset.cuentaTab === modo));
     const f = document.getElementById("cuenta-form");
     document.getElementById("cuenta-campo-nombre").hidden = modo !== "registrar";
+    document.getElementById("cuenta-registro").hidden = modo !== "registrar";
     f.clave.autocomplete = modo === "registrar" ? "new-password" : "current-password";
     document.getElementById("cuenta-btn").textContent = t(modo === "registrar" ? "Crear mi cuenta" : "Entrar");
     document.getElementById("cuenta-error").textContent = "";
@@ -732,10 +781,7 @@
     const f = document.getElementById("cuenta-datos");
     f.nombre.value = c.nombre || "";
     f.telefono.value = c.telefono || "";
-    const d = c.dir;
-    document.getElementById("cuenta-dir").textContent = d && d.linea1
-      ? `${t("Última dirección de envío:")} ${[d.linea1, d.linea2, d.ciudad, d.estado, d.postal, d.pais].filter(Boolean).join(", ")}`
-      : t("Tu dirección se guarda sola después de tu primera compra.");
+    ponerDireccion(f, c.dir);
     const lista = document.getElementById("cuenta-pedidos");
     if (!pedidos) return;
     lista.innerHTML = pedidos.length ? pedidos.map((p) => {
@@ -783,9 +829,17 @@
     if (modoCuenta === "registrar" && !f.nombre.value.trim()) { f.nombre.focus(); err.textContent = t("Escribe tu nombre."); return; }
     if (!f.email.checkValidity() || !f.email.value.trim()) { f.email.focus(); err.textContent = t("Revisa el correo electrónico."); return; }
     if (f.clave.value.length < 8) { f.clave.focus(); err.textContent = t("La contraseña debe tener al menos 8 caracteres."); return; }
+    let dir = null;
+    if (modoCuenta === "registrar") {
+      if (!f.telefono.value.trim()) { f.telefono.focus(); err.textContent = t("Escribe tu teléfono / WhatsApp."); return; }
+      const r = leerDireccion(f);
+      if (r.error) { r.campo.focus(); err.textContent = r.error; return; }
+      dir = r.dir;
+    }
     btn.disabled = true;
     try {
-      const j = await llamarCuenta({ accion: modoCuenta, nombre: f.nombre.value, email: f.email.value, clave: f.clave.value });
+      const j = await llamarCuenta({ accion: modoCuenta, nombre: f.nombre.value, email: f.email.value, clave: f.clave.value,
+        ...(dir ? { telefono: f.telefono.value, dir } : {}) });
       ponerSesion(j.token);
       cuentaActual = j.cuenta;
       f.reset();
@@ -798,14 +852,17 @@
     e.preventDefault();
     const f = e.target, msg = document.getElementById("cuenta-datos-msg");
     msg.textContent = "";
+    const r = leerDireccion(f);
+    if (r.error) { r.campo.focus(); msg.textContent = r.error; return; }
     try {
-      const j = await llamarCuenta({ accion: "guardar", nombre: f.nombre.value, telefono: f.telefono.value });
+      const j = await llamarCuenta({ accion: "guardar", nombre: f.nombre.value, telefono: f.telefono.value, dir: r.dir });
       cuentaActual = j.cuenta;
       pintarAvisoCuenta();
       msg.textContent = t("Datos guardados.");
     } catch (x) { msg.textContent = x.message; }
   }
   function iniciarCuenta() {
+    document.querySelectorAll("[data-campos-dir]").forEach(camposDireccion);
     document.getElementById("cuenta-form").addEventListener("submit", enviarCuenta);
     document.getElementById("cuenta-datos").addEventListener("submit", guardarDatosCuenta);
     document.getElementById("cuenta-salir").addEventListener("click", async () => {

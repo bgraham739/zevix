@@ -12,6 +12,14 @@
     en: {
       // Página y navegación
       // Mi cuenta y pago nuevo (dic. 2026)
+      "País": "Country",
+      "Ciudad": "City",
+      "Provincia / estado": "Province / state",
+      "Código postal (ZIP)": "Postal code (ZIP)",
+      "Escribe tu dirección.": "Enter your address.",
+      "Escribe la ciudad.": "Enter your city.",
+      "Escribe tu teléfono / WhatsApp.": "Enter your phone / WhatsApp.",
+      "Es la dirección donde recibirás tus pedidos. PayPal la tendrá lista al pagar.": "This is where you'll receive your orders. PayPal will have it ready when you pay.",
       "Mi cuenta": "My account",
       "Iniciar sesión": "Sign in",
       "Crear cuenta": "Create account",

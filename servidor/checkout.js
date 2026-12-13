@@ -220,6 +220,14 @@ async function crearOrden(body, leer, token) {
           unit_amount: { currency_code: "USD", value: usd(l.p.precio) },
           category: "PHYSICAL_GOODS",
         })),
+        // Con cuenta: su dirección guardada llega ya puesta en PayPal (la puede cambiar ahí)
+        ...(cuenta && cuenta.dir && cuenta.dir.linea1 ? { shipping: {
+          name: { full_name: String(cuenta.nombre || "").slice(0, 300) || cuenta.email },
+          address: Object.fromEntries(Object.entries({
+            address_line_1: cuenta.dir.linea1, address_line_2: cuenta.dir.linea2, admin_area_2: cuenta.dir.ciudad,
+            admin_area_1: cuenta.dir.estado, postal_code: cuenta.dir.postal, country_code: cuenta.dir.pais,
+          }).filter(([, v]) => v)),
+        } } : {}),
       }],
       application_context: {
         brand_name: "ZEVIX GLOBAL",
@@ -237,6 +245,7 @@ async function crearOrden(body, leer, token) {
       // Si PayPal no acepta los datos precargados de la cuenta, se crea la orden sin ellos
       if (!cuerpoOrden.payer) throw e;
       delete cuerpoOrden.payer;
+      delete cuerpoOrden.purchase_units[0].shipping;
       orden = await paypal(cfg, "POST", "/v2/checkout/orders", cuerpoOrden, a.numero + "-b");
     }
     ordenId = orden.id;

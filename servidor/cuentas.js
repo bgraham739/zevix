@@ -43,15 +43,24 @@ async function cuentaDeToken(token) {
   return db.leer(`cliente:${email}`);
 }
 
-async function registrar({ nombre, email, clave }) {
+function dirValida(d) {
+  const dir = limpiarDir(d);
+  if (!dir || !["DO", "US", "PR"].includes(dir.pais) || !dir.linea1 || !dir.ciudad || !dir.estado) throw error("Completa tu dirección de envío.");
+  if (dir.pais !== "DO" && !/^\d{5}(-\d{4})?$/.test(dir.postal)) throw error("Escribe el código postal (ZIP) de 5 dígitos.");
+  return dir;
+}
+
+async function registrar({ nombre, email, clave, telefono, dir }) {
   email = normCorreo(email);
   nombre = limpiar(nombre, 80);
   if (!nombre) throw error("Escribe tu nombre.");
   if (!correoValido(email)) throw error("Revisa el correo electrónico.");
   if (String(clave || "").length < 8) throw error("La contraseña debe tener al menos 8 caracteres.");
+  if (!limpiar(telefono, 40)) throw error("Escribe tu teléfono / WhatsApp.");
+  dir = dirValida(dir);
   if (await db.leer(`cliente:${email}`)) throw error("Ya existe una cuenta con ese correo. Inicia sesión.");
   const sal = crypto.randomBytes(16).toString("hex");
-  const c = { email, nombre, telefono: "", dir: null, sal, hash: huella(clave, sal), creado: new Date().toISOString() };
+  const c = { email, nombre, telefono: limpiar(telefono, 40), dir, sal, hash: huella(clave, sal), creado: new Date().toISOString() };
   await db.guardar(`cliente:${email}`, c);
   return { token: await nuevaSesion(email), cuenta: publica(c) };
 }
@@ -97,7 +106,7 @@ async function actualizar(token, b) {
   if (!c) throw error("Tu sesión terminó. Vuelve a iniciar sesión.", 401);
   if (b.nombre != null) c.nombre = limpiar(b.nombre, 80) || c.nombre;
   if (b.telefono != null) c.telefono = limpiar(b.telefono, 40);
-  if (b.dir !== undefined) c.dir = limpiarDir(b.dir);
+  if (b.dir !== undefined) c.dir = dirValida(b.dir);
   if (b.claveNueva) {
     if (!c.hash || huella(b.claveActual || "", c.sal) !== c.hash) throw error("La contraseña actual no es correcta.");
     if (String(b.claveNueva).length < 8) throw error("La contraseña nueva debe tener al menos 8 caracteres.");

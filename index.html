@@ -26,7 +26,7 @@
     href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Raleway:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=202612131702" />
+  <link rel="stylesheet" href="styles.css?v=202612131704" />
 </head>
 <body>
   <header class="site-header">
@@ -739,6 +739,12 @@
         <label class="cart-field" id="cuenta-campo-nombre" hidden>Nombre y apellido<input name="nombre" type="text" autocomplete="name" /></label>
         <label class="cart-field">Correo electrónico<input name="email" type="email" autocomplete="email" required /></label>
         <label class="cart-field">Contraseña<input name="clave" type="password" autocomplete="current-password" minlength="8" required /></label>
+        <div class="cuenta-registro" id="cuenta-registro" hidden>
+          <label class="cart-field">Teléfono / WhatsApp<input name="telefono" type="tel" autocomplete="tel" /></label>
+          <p class="pay-title">Dirección de envío</p>
+          <p class="cart-note">Es la dirección donde recibirás tus pedidos. PayPal la tendrá lista al pagar.</p>
+          <div data-campos-dir></div>
+        </div>
         <p class="card-msg error" id="cuenta-error" aria-live="polite"></p>
         <button type="submit" class="button button-lime cart-send" id="cuenta-btn">Entrar</button>
         <p class="cart-note">Con tu cuenta ves tus compras, el estado de cada envío y tus datos quedan listos para la próxima compra. ¿Olvidaste tu contraseña? Escríbenos por WhatsApp y te ayudamos.</p>
@@ -752,7 +758,8 @@
       <form id="cuenta-datos" class="pay-panel" novalidate>
         <label class="cart-field">Nombre y apellido<input name="nombre" type="text" autocomplete="name" /></label>
         <label class="cart-field">Teléfono / WhatsApp<input name="telefono" type="tel" autocomplete="tel" /></label>
-        <p class="cart-note" id="cuenta-dir"></p>
+        <p class="pay-title">Dirección de envío</p>
+        <div data-campos-dir></div>
         <p class="card-msg" id="cuenta-datos-msg" aria-live="polite"></p>
         <button type="submit" class="button button-ghost">Guardar mis datos</button>
       </form>
@@ -761,9 +768,9 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="i18n.js?v=202612131702"></script>
-  <script src="fichas.js?v=202612131702"></script>
-  <script src="productos.js?v=202612131702"></script>
-  <script src="script.js?v=202612131702"></script>
+  <script src="i18n.js?v=202612131704"></script>
+  <script src="fichas.js?v=202612131704"></script>
+  <script src="productos.js?v=202612131704"></script>
+  <script src="script.js?v=202612131704"></script>
 </body>
 </html>

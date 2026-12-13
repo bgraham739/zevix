@@ -1407,3 +1407,6 @@ section[id] { scroll-margin-top: 90px; }
 }
 .main-nav a.con-sesion { color: var(--lime); }
 .cart-field[hidden] { display: none; }
+.cuenta-registro { display: flex; flex-direction: column; gap: 12px; }
+.cuenta-registro[hidden] { display: none; }
+[data-campos-dir] { display: flex; flex-direction: column; gap: 12px; }
