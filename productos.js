@@ -131,11 +131,11 @@ window.ZEVIX_PRODUCTOS = [
     descripcion: "Para calentar, viajar y vivir. Estructura limpia, sin ruido." },
   { id: "M07", genero: "men", categoria: "tops", vistas: ["espalda"], nombre: "Long Sleeve Top", linea: "RUN", precio: 24.99, mercado: 35, colorFoto: "BLACK",
     descripcion: "Manga larga ligera con puño largo para correr y entrenar." },
-  { id: "M08", genero: "men", categoria: "bottoms", ajustada: true, nombre: "Performance Legging", linea: "PRO", precio: 29.99, mercado: 40, colorFoto: "BLACK",
+  { id: "M08", genero: "men", categoria: "bottoms", vistas: ["lado", "espalda"], ajustada: true, nombre: "Performance Legging", linea: "PRO", precio: 29.99, mercado: 40, colorFoto: "BLACK",
     descripcion: "Compresión media que se queda en su sitio. Opaca y resistente." },
-  { id: "M09", genero: "men", categoria: "bottoms", ajustada: true, nombre: "Performance Legging con bolsillo", linea: "PRO", precio: 31.99, mercado: 45, colorFoto: "BLACK",
+  { id: "M09", genero: "men", categoria: "bottoms", vistas: ["lado", "espalda"], ajustada: true, nombre: "Performance Legging con bolsillo", linea: "PRO", precio: 31.99, mercado: 45, colorFoto: "BLACK",
     descripcion: "Todo lo del Performance Legging, con bolsillo lateral para el teléfono." },
-  { id: "M10", genero: "men", categoria: "shorts", ajustada: true, nombre: "Performance Shorts con bolsillo", linea: "FLEX", precio: 23.99, mercado: 35, colorFoto: "BLACK",
+  { id: "M10", genero: "men", categoria: "shorts", vistas: ["lado", "espalda"], ajustada: true, nombre: "Performance Shorts con bolsillo", linea: "FLEX", precio: 23.99, mercado: 35, colorFoto: "BLACK",
     descripcion: "Short ajustado de largo medio con bolsillo para el teléfono." },
 
   // ---------- MUJER ----------
@@ -161,7 +161,7 @@ window.ZEVIX_PRODUCTOS = [
     descripcion: "Top manga larga con cutout frontal + legging. Un set completo." },
 
   // ---------- NUEVAS DEL DOSIER (fotos de las publicaciones de Instagram) ----------
-  { id: "M11", genero: "men", categoria: "accesorios", nombre: "Performance Socks (3 pares)", linea: "CORE", precio: 2.00, mercado: 20, colorFoto: "BLACK", tallas: ["39–42", "43–46"],
+  { id: "M11", genero: "men", categoria: "accesorios", vistas: ["lado", "espalda"], nombre: "Performance Socks (3 pares)", linea: "CORE", precio: 2.00, mercado: 20, colorFoto: "BLACK", tallas: ["39–42", "43–46"],
     descripcion: "Calcetines con compresión ligera y soporte en el arco." },
   { id: "W11", genero: "women", categoria: "sets", vistas: ["lado", "espalda"], ajustada: true, nombre: "Flex Seamless Set", linea: "FLEX", precio: 79.99, mercado: 95, colorFoto: "MAUVE",
     descripcion: "Set sin costuras: top manga larga + legging. Moldea y no se transparenta." },
