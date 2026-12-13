@@ -1,2 +1,6 @@
 User-agent: *
-Disallow: /
+Disallow: /admin.html
+Disallow: /showroom/
+Disallow: /api/
+
+Sitemap: https://www.zevixglobal.com/sitemap.xml
