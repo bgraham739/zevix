@@ -1428,3 +1428,6 @@ section[id] { scroll-margin-top: 90px; }
 .cuenta-toggle:hover { border-color: var(--lime); color: var(--lime); }
 .cuenta-toggle.con-sesion { border-color: var(--lime); color: var(--lime); }
 @media (max-width: 740px) { .cuenta-toggle { margin-right: 0; } }
+.cuenta-arriba { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 6px 0 12px; }
+.cuenta-arriba .cuenta-hola { margin: 0; }
+.cuenta-arriba .cuenta-salir { margin: 0; width: auto; padding: 10px 16px; font-size: 0.7rem; flex: none; }

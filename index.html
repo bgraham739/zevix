@@ -26,7 +26,7 @@
     href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Raleway:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=202612131728" />
+  <link rel="stylesheet" href="styles.css?v=202612131732" />
 </head>
 <body>
   <header class="site-header">
@@ -752,7 +752,10 @@
       </form>
     </div>
     <div id="cuenta-panel" hidden>
-      <p class="cuenta-hola" id="cuenta-hola"></p>
+      <div class="cuenta-arriba">
+        <p class="cuenta-hola" id="cuenta-hola"></p>
+        <button type="button" class="button button-ghost cuenta-salir" id="cuenta-salir">Cerrar sesión</button>
+      </div>
       <div class="cuenta-tabs cuenta-tabs-3" role="tablist">
         <button type="button" class="cuenta-tab activa" data-cuenta-seccion="pedidos">Mis pedidos</button>
         <button type="button" class="cuenta-tab" data-cuenta-seccion="historial">Historial</button>
@@ -782,16 +785,15 @@
           <p class="card-msg" id="cuenta-clave-msg" aria-live="polite"></p>
           <button type="submit" class="button button-ghost">Cambiar contraseña</button>
         </form>
-        <button type="button" class="button button-ghost cuenta-salir" id="cuenta-salir">Cerrar sesión</button>
       </div>
       <button type="button" class="button button-lime cuenta-seguir" data-close-cuenta>Seguir comprando</button>
     </div>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="i18n.js?v=202612131728"></script>
-  <script src="fichas.js?v=202612131728"></script>
-  <script src="productos.js?v=202612131728"></script>
-  <script src="script.js?v=202612131728"></script>
+  <script src="i18n.js?v=202612131732"></script>
+  <script src="fichas.js?v=202612131732"></script>
+  <script src="productos.js?v=202612131732"></script>
+  <script src="script.js?v=202612131732"></script>
 </body>
 </html>
