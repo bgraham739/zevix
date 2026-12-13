@@ -5,7 +5,7 @@ function permitirOrigen(req, res) {
     res.setHeader("Access-Control-Allow-Origin", origen);
     res.setHeader("Vary", "Origin");
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Admin-Clave");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Admin-Clave, Authorization");
   }
 }
 const cuerpo = (req) => (typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {});

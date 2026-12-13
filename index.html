@@ -26,7 +26,7 @@
     href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Raleway:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=202612131634" />
+  <link rel="stylesheet" href="styles.css?v=202612131659" />
 </head>
 <body>
   <header class="site-header">
@@ -46,6 +46,7 @@
         <a href="showroom/">Showroom</a>
         <a href="#ayuda">Ayuda</a>
         <a href="#mi-pedido" data-open-pedido>Mi pedido</a>
+        <a href="#mi-cuenta" data-open-cuenta data-cuenta-nav>Mi cuenta</a>
         <a href="#contact">Contacto</a>
       </nav>
 
@@ -571,6 +572,7 @@
         <a href="#ayuda">Ayuda</a>
         <button type="button" class="footer-btn" data-open-sizes>Guía de tallas</button>
         <button type="button" class="footer-btn" data-open-pedido>Mi pedido</button>
+        <button type="button" class="footer-btn" data-open-cuenta>Mi cuenta</button>
         <a href="#contact">Contacto</a>
       </div>
 
@@ -593,40 +595,15 @@
         <div class="cart-total"><span>Subtotal</span><strong id="cart-total">US$ 0.00</strong></div>
 
         <form class="pay-panel" id="pago-tarjeta" novalidate>
-          <p class="pay-title">Dirección de envío</p>
-          <label class="cart-field">¿A qué país enviamos tu pedido? *<select name="pais" id="envio-pais" autocomplete="country" required></select></label>
-          <div class="envio-datos" id="envio-datos" hidden>
-          <label class="cart-field">Nombre y apellido *<input name="nombre" type="text" autocomplete="name" required /></label>
-          <label class="cart-field">Correo electrónico *<input name="email" type="email" autocomplete="email" required /></label>
-          <label class="cart-field">Teléfono / WhatsApp *<input name="telefono" type="tel" autocomplete="tel" required /></label>
-          <label class="cart-field"><span id="lbl-linea1">Dirección (calle, número, edificio) *</span><input name="linea1" type="text" autocomplete="address-line1" required /></label>
-          <label class="cart-field"><span id="lbl-linea2">Apartamento, sector o referencia</span><input name="linea2" type="text" autocomplete="address-line2" /></label>
-          <div class="cart-row">
-            <label class="cart-field"><span id="lbl-ciudad">Ciudad *</span><input name="ciudad" type="text" autocomplete="address-level2" required /></label>
-            <label class="cart-field" id="campo-provincia"><span id="lbl-provincia">Provincia / estado *</span><input name="provincia" type="text" autocomplete="address-level1" required /></label>
-          </div>
-          <label class="cart-field"><span id="lbl-postal">Código postal</span><input name="postal" type="text" autocomplete="postal-code" /></label>
-          <p class="pay-envio-nota" id="envio-nota"></p>
-
           <div class="pay-sum">
             <div><span>Subtotal</span><span id="sum-sub"></span></div>
-            <div><span id="sum-envio-label">Envío</span><span id="sum-envio"></span></div>
-            <div class="pay-sum-total"><span>Total</span><strong id="sum-total"></strong></div>
-            <small id="sum-dias"></small>
+            <div><span>Envío</span><span id="sum-envio">Se calcula en PayPal</span></div>
+            <small id="sum-dias">RD: gratis en Santo Domingo y el Distrito Nacional, resto del país RD$300. EE. UU. y Puerto Rico: US$5.99, gratis desde US$75.</small>
           </div>
-          <div class="confirmar-dir" id="confirmar-dir" hidden>
-            <p class="confirmar-tit">Revisa tu dirección antes de pagar</p>
-            <p class="confirmar-txt">Enviaremos tu pedido exactamente a esta dirección. Si algo está mal, el paquete puede retrasarse o perderse.</p>
-            <div class="confirmar-caja" id="confirmar-caja"></div>
-            <div class="confirmar-botones">
-              <button type="button" class="button button-ghost" id="confirmar-corregir">Corregir</button>
-              <button type="button" class="button button-lime" id="confirmar-ok">Está correcta · Pagar</button>
-            </div>
-          </div>
+          <div class="pay-cuenta" id="pay-cuenta"></div>
           <p class="card-msg error" id="pago-error" aria-live="polite"></p>
-          <button type="submit" class="button button-lime cart-send" id="pago-btn">Continuar al pago</button>
-          <p class="cart-note">Se abrirá una ventana de pago seguro con PayPal: paga con tu cuenta PayPal o con tarjeta. ZEVIX no ve ni guarda los datos de tu tarjeta.</p>
-          </div>
+          <button type="submit" class="button button-lime cart-send" id="pago-btn">Pagar</button>
+          <p class="cart-note">Tu nombre, correo y dirección de envío los escribes una sola vez, en la ventana segura de PayPal (con tu cuenta PayPal o con tarjeta). ZEVIX no ve ni guarda los datos de tu tarjeta.</p>
         </form>
       </div>
     </aside>
@@ -748,11 +725,45 @@
     </form>
     <div id="pedido-resultado" class="pedido-resultado" hidden></div>
   </dialog>
+  <dialog class="pay-dialog" id="cuenta-modal" aria-labelledby="cuenta-title">
+    <div class="cart-head">
+      <h2 id="cuenta-title">Mi cuenta</h2>
+      <button type="button" class="cart-close" data-close-cuenta aria-label="Cerrar">×</button>
+    </div>
+    <div id="cuenta-acceso">
+      <div class="cuenta-tabs" role="tablist">
+        <button type="button" class="cuenta-tab activa" data-cuenta-tab="entrar">Iniciar sesión</button>
+        <button type="button" class="cuenta-tab" data-cuenta-tab="registrar">Crear cuenta</button>
+      </div>
+      <form id="cuenta-form" class="pay-panel" novalidate>
+        <label class="cart-field" id="cuenta-campo-nombre" hidden>Nombre y apellido<input name="nombre" type="text" autocomplete="name" /></label>
+        <label class="cart-field">Correo electrónico<input name="email" type="email" autocomplete="email" required /></label>
+        <label class="cart-field">Contraseña<input name="clave" type="password" autocomplete="current-password" minlength="8" required /></label>
+        <p class="card-msg error" id="cuenta-error" aria-live="polite"></p>
+        <button type="submit" class="button button-lime cart-send" id="cuenta-btn">Entrar</button>
+        <p class="cart-note">Con tu cuenta ves tus compras, el estado de cada envío y tus datos quedan listos para la próxima compra. ¿Olvidaste tu contraseña? Escríbenos por WhatsApp y te ayudamos.</p>
+      </form>
+    </div>
+    <div id="cuenta-panel" hidden>
+      <p class="cuenta-hola" id="cuenta-hola"></p>
+      <h3 class="cuenta-sub">Mis compras</h3>
+      <div id="cuenta-pedidos" class="cuenta-pedidos"></div>
+      <h3 class="cuenta-sub">Mis datos</h3>
+      <form id="cuenta-datos" class="pay-panel" novalidate>
+        <label class="cart-field">Nombre y apellido<input name="nombre" type="text" autocomplete="name" /></label>
+        <label class="cart-field">Teléfono / WhatsApp<input name="telefono" type="tel" autocomplete="tel" /></label>
+        <p class="cart-note" id="cuenta-dir"></p>
+        <p class="card-msg" id="cuenta-datos-msg" aria-live="polite"></p>
+        <button type="submit" class="button button-ghost">Guardar mis datos</button>
+      </form>
+      <button type="button" class="button button-ghost cuenta-salir" id="cuenta-salir">Cerrar sesión</button>
+    </div>
+  </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="i18n.js?v=202612131634"></script>
-  <script src="fichas.js?v=202612131634"></script>
-  <script src="productos.js?v=202612131634"></script>
-  <script src="script.js?v=202612131634"></script>
+  <script src="i18n.js?v=202612131659"></script>
+  <script src="fichas.js?v=202612131659"></script>
+  <script src="productos.js?v=202612131659"></script>
+  <script src="script.js?v=202612131659"></script>
 </body>
 </html>

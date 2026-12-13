@@ -542,157 +542,29 @@
   }
 
   // ---------- Pago con PayPal (cuenta PayPal o tarjeta de débito/crédito) ----------
-  const ENVIOS = window.ZEVIX_ENVIOS || [];
-  const zonaDe = (pais) => ENVIOS.find((z) => z.paises[pais]);
-  const costoEnvio = (pais, provincia, subtotal) => window.ZEVIX_COSTO_ENVIO(pais, provincia, subtotal);
-  const PROVINCIAS_DO = window.ZEVIX_PROVINCIAS_DO || [];
-  const ESTADOS_US = window.ZEVIX_ESTADOS_US || {};
-
-  // Cambia los campos de dirección según el país (RD: provincias; EE.UU.: dirección exacta con estado y ZIP)
-  function ajustarDireccion() {
-    const form = document.getElementById("pago-tarjeta");
-    const pais = form.pais.value;
-    // Primero el país; después aparecen los demás datos
-    document.getElementById("envio-datos").hidden = !pais;
-    ocultarConfirmacion();
-    const campo = document.getElementById("campo-provincia");
-    const actual = form.provincia;
-    const previo = actual.value;
-    const usa = pais === "US" || pais === "PR";
-    const lbl = (id, txt) => { document.getElementById(id).textContent = t(txt); };
-    lbl("lbl-linea1", usa ? "Dirección exacta (número y calle) *" : pais === "DO" ? "Calle, número y edificio *" : "Dirección (calle, número, edificio) *");
-    lbl("lbl-linea2", usa ? "Apto, suite o unidad" : pais === "DO" ? "Sector y referencia" : "Apartamento, sector o referencia");
-    lbl("lbl-ciudad", pais === "DO" ? "Ciudad / municipio *" : "Ciudad *");
-    lbl("lbl-provincia", pais === "DO" ? "Provincia *" : usa ? "Estado *" : "Provincia / estado *");
-    lbl("lbl-postal", usa ? "Código postal (ZIP) *" : "Código postal");
-    form.linea1.placeholder = usa ? "Ej.: 1250 Main St" : pais === "DO" ? t("Ej.: Calle 5 #12, Edif. A") : "";
-    form.postal.required = usa;
-    form.postal.inputMode = usa ? "numeric" : "text";
-    form.postal.placeholder = usa ? "Ej.: 33101" : "";
-    let nuevo;
-    if (pais === "DO" || pais === "US") {
-      nuevo = document.createElement("select");
-      const ops = pais === "DO" ? PROVINCIAS_DO.map((p) => [p, p]) : Object.entries(ESTADOS_US).map(([c, n]) => [c, `${n} (${c})`]);
-      nuevo.innerHTML = `<option value="">${t(pais === "DO" ? "Elige la provincia" : "Elige el estado")}</option>` +
-        ops.map(([v, n]) => `<option value="${escapar(v)}">${escapar(n)}</option>`).join("");
-      if (ops.some(([v]) => v === previo)) nuevo.value = previo;
-    } else {
-      nuevo = document.createElement("input");
-      nuevo.type = "text";
-      nuevo.value = pais === "PR" ? "PR" : actual.tagName === "INPUT" ? previo : "";
-      nuevo.readOnly = pais === "PR";
-    }
-    nuevo.name = "provincia";
-    nuevo.required = true;
-    nuevo.autocomplete = "address-level1";
-    nuevo.addEventListener("change", pintarResumenPago);
-    campo.replaceChild(nuevo, actual);
-    pintarResumenPago();
-  }
-
-  function llenarPaises() {
-    const sel = document.getElementById("envio-pais");
-    if (!sel || sel.options.length) return;
-    // Solo enviamos a República Dominicana, Estados Unidos y Puerto Rico
-    const PAISES_ENVIO = [["DO", "República Dominicana"], ["US", "Estados Unidos"], ["PR", "Puerto Rico"]];
-    sel.innerHTML = `<option value="">${escapar(t("Elige el país"))}</option>` +
-      PAISES_ENVIO.map(([c, n]) => `<option value="${c}">${escapar(t(n))}</option>`).join("");
-  }
-
-  // Paso de revisión: el cliente confirma su dirección antes de ir al pago
-  let direccionConfirmada = false;
-  function ocultarConfirmacion() {
-    direccionConfirmada = false;
-    document.getElementById("confirmar-dir").hidden = true;
-    document.getElementById("pago-btn").hidden = false;
-  }
-  function mostrarConfirmacion(form) {
-    const f = (n) => form[n].value.trim();
-    const pais = f("pais");
-    const usa = pais === "US" || pais === "PR";
-    const prov = pais === "US" ? f("provincia") : f("provincia");
-    const lineaCiudad = usa ? `${f("ciudad")}, ${prov} ${f("postal")}` : [f("ciudad"), prov, f("postal")].filter(Boolean).join(", ");
-    const nombrePais = { DO: "República Dominicana", US: "Estados Unidos", PR: "Puerto Rico" }[pais] || pais;
-    document.getElementById("confirmar-caja").innerHTML = `
-      <strong>${escapar(f("nombre"))}</strong><br>
-      ${escapar(f("linea1"))}${f("linea2") ? `<br>${escapar(f("linea2"))}` : ""}<br>
-      ${escapar(lineaCiudad)}<br>
-      <strong>${escapar(t(nombrePais))}</strong><br>
-      <small>Tel. ${escapar(f("telefono"))} · ${escapar(f("email"))}</small>`;
-    document.getElementById("pago-btn").hidden = true;
-    const box = document.getElementById("confirmar-dir");
-    box.hidden = false;
-    box.scrollIntoView({ behavior: "smooth", block: "center" });
-  }
-
+  // La clienta NO llena un formulario en la tienda: nombre, correo y dirección los escribe una sola vez en PayPal.
+  // El envío se recalcula en la ventana de PayPal según la dirección que elija.
   function pintarResumenPago() {
-    const form = document.getElementById("pago-tarjeta");
-    if (!form) return;
-    const sub = total();
-    const pais = form.pais.value;
-    const prov = form.provincia.value;
-    const envio = costoEnvio(pais, prov, sub);
-    const z = zonaDe(pais);
-    document.getElementById("sum-sub").textContent = dinero(sub);
-    document.getElementById("sum-envio").textContent =
-      envio == null ? t(z ? "Elige la provincia" : "Elige el país") : envio === 0 ? t("Gratis") : z && z.gratisEn ? `RD$${z.costoPesos} (${dinero(envio)})` : dinero(envio);
-    document.getElementById("sum-total").textContent = dinero(sub + (envio || 0));
-    let nota = z ? `${t("Entrega estimada:")} ${t(z.dias)}.` : "";
-    if (z && z.gratisDesde != null && sub < z.gratisDesde) nota += ` ${t("Envío gratis desde")} ${dinero(z.gratisDesde)}.`;
-    document.getElementById("sum-dias").textContent = nota;
-    const avisoEnvio = !z ? "" : z.gratisEn
-      ? t(`Envío gratis en Santo Domingo y el Distrito Nacional. Resto del país: RD$${z.costoPesos}.`)
-      : z.direccionExacta ? t(`Envío US$${z.costo}${z.gratisDesde != null ? ` (gratis desde US$${z.gratisDesde})` : ""}. Escribe la dirección exacta: número y calle, ciudad, estado y ZIP.`) : "";
-    document.getElementById("envio-nota").textContent = avisoEnvio;
+    const sub = document.getElementById("sum-sub");
+    if (sub) sub.textContent = dinero(total());
+    pintarAvisoCuenta();
   }
 
   async function pagarConTarjeta(e) {
     e.preventDefault();
-    const form = e.target;
     const err = document.getElementById("pago-error");
     const btn = document.getElementById("pago-btn");
     err.textContent = "";
     if (!seleccion.length) return;
-    if (!["DO", "US", "PR"].includes(form.pais.value)) {
-      form.pais.focus();
-      err.textContent = t("Elige el país de envío.");
-      return;
-    }
-    const faltan = [...form.querySelectorAll("[required]")].filter((c) => !c.value.trim());
-    if (faltan.length) {
-      faltan[0].focus();
-      err.textContent = "Completa los campos marcados con *.";
-      return;
-    }
-    if (!form.email.checkValidity()) {
-      form.email.focus();
-      err.textContent = t("Revisa el correo electrónico.");
-      return;
-    }
-    const usa = form.pais.value === "US" || form.pais.value === "PR";
-    if (usa && !/^\d{5}(-\d{4})?$/.test(form.postal.value.trim())) {
-      form.postal.focus();
-      err.textContent = t("Escribe el código postal (ZIP) de 5 dígitos.");
-      return;
-    }
-    if (usa && (!/\d/.test(form.linea1.value) || form.linea1.value.trim().length < 6)) {
-      form.linea1.focus();
-      err.textContent = t("Escribe la dirección exacta: número y calle.");
-      return;
-    }
-    if (!direccionConfirmada) { mostrarConfirmacion(form); return; }
-    direccionConfirmada = false;
-    const datos = Object.fromEntries(new FormData(form).entries());
-    try { sessionStorage.setItem("zevix-pais-pago", datos.pais); } catch (x) { /* nada */ }
     btn.disabled = true;
     btn.textContent = t("Conectando con el pago…");
     try {
-      await abrirPago(datos);
+      await abrirPago();
     } catch (x) {
-      err.textContent = x.message || "No pudimos conectar con el pago. Revisa tu internet e intenta de nuevo.";
+      err.textContent = x.message || t("No pudimos conectar con el pago. Revisa tu internet e intenta de nuevo.");
     }
     btn.disabled = false;
-    btn.textContent = t("Continuar al pago");
+    btn.textContent = t("Pagar");
   }
 
   // Ventana de pago: botones de PayPal (incluye "Tarjeta de débito o crédito")
@@ -720,7 +592,7 @@
     }));
   }
   async function llamarPago(cuerpo) {
-    const r = await fetch(urlPago(), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
+    const r = await fetch(urlPago(), { method: "POST", headers: encabezados(), body: JSON.stringify(cuerpo) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || t("No pudimos iniciar el pago. Intenta de nuevo."));
     return j;
@@ -731,7 +603,8 @@
     const modal = document.getElementById("pago-modal");
     if (modal.open) modal.close();
   }
-  function pagoCompletado(numero) {
+  function pagoCompletado(numero, pais) {
+    try { sessionStorage.setItem("zevix-pais-pago", pais || ""); } catch (x) { /* nada */ }
     seleccion = [];
     guardar();
     pintarSeleccion();
@@ -749,7 +622,7 @@
     if (enlaceWa) wa.href = enlaceWa;
   }
 
-  async function abrirPago(datos) {
+  async function abrirPago() {
     const cfg = await leerConfigPago();
     const modal = document.getElementById("pago-modal");
     const cont = document.getElementById("pago-botones");
@@ -759,9 +632,9 @@
     cont.innerHTML = `<p class="pay-loading">${escapar(t("Cargando el pago seguro…"))}</p>`;
     document.getElementById("pago-gracias").hidden = true;
     document.getElementById("pago-numero").hidden = true;
-    document.getElementById("pago-total-modal").textContent = document.getElementById("sum-total").textContent;
+    document.getElementById("pago-total-modal").textContent = `${dinero(total())} + ${t("envío")}`;
     modal.showModal();
-    const pedido = { items: seleccion, envio: datos, idioma: window.ZEVIX_IDIOMA || "es" };
+    const pedido = { items: seleccion, idioma: window.ZEVIX_IDIOMA || "es" };
 
     if (cfg.simulacion) {
       // Solo en la computadora, sin claves de PayPal: simula el pago para probar la tienda
@@ -771,7 +644,8 @@
         try {
           const o = await llamarPago(pedido);
           const c = await llamarPago({ accion: "capturar", orden: o.id });
-          pagoCompletado(c.numero);
+          pagoCompletado(c.numero, c.pais);
+          refrescarCuenta();
         } catch (x) { errModal.textContent = x.message; ev.target.disabled = false; }
       });
       return;
@@ -786,11 +660,18 @@
         const o = await llamarPago(pedido).catch((x) => { errModal.textContent = x.message; throw x; });
         return o.id;
       },
+      // La clienta eligió o cambió su dirección en PayPal: recalculamos el envío
+      onShippingAddressChange: async (data, actions) => {
+        const r = await llamarPago({ accion: "envio", orden: data.orderID, direccion: data.shippingAddress }).catch(() => null);
+        if (r && r.noEnviamos) return actions.reject(data.errors ? data.errors.COUNTRY_ERROR : undefined);
+        if (r && r.total != null) document.getElementById("pago-total-modal").textContent = dinero(r.total);
+      },
       onApprove: async (data, actions) => {
         try {
           const c = await llamarPago({ accion: "capturar", orden: data.orderID });
           if (c.reintentar) { errModal.textContent = c.error; return actions.restart(); }
-          pagoCompletado(c.numero);
+          pagoCompletado(c.numero, c.pais);
+          refrescarCuenta();
         } catch (x) { errModal.textContent = x.message; }
       },
       onCancel: () => { errModal.textContent = t("Pago cancelado. Tu selección sigue guardada."); },
@@ -806,6 +687,140 @@
     if (pais !== "DO" || !tel) return "";
     const texto = encodeURIComponent(`Hola ZEVIX, ya pagué mi pedido${numero ? ` ${numero}` : ""}. Quiero coordinar la entrega.`);
     return `https://wa.me/${tel}?text=${texto}`;
+  }
+
+  // ---------- Mi cuenta (usuario y contraseña, historial y datos guardados) ----------
+  const CLAVE_SESION = "zevix-sesion";
+  const sesion = () => { try { return localStorage.getItem(CLAVE_SESION) || ""; } catch (x) { return ""; } };
+  const ponerSesion = (tk) => { try { tk ? localStorage.setItem(CLAVE_SESION, tk) : localStorage.removeItem(CLAVE_SESION); } catch (x) { /* nada */ } };
+  function encabezados() {
+    const h = { "Content-Type": "application/json" };
+    if (sesion()) h.Authorization = `Bearer ${sesion()}`;
+    return h;
+  }
+  let cuentaActual = null;
+  let modoCuenta = "entrar";
+  async function llamarCuenta(cuerpo) {
+    const r = await fetch(apiBase() + "cuenta", { method: "POST", headers: encabezados(), body: JSON.stringify(cuerpo) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401 && cuerpo.accion !== "entrar") { ponerSesion(""); cuentaActual = null; }
+    if (!r.ok) throw new Error(j.error || t("No pudimos conectar. Intenta de nuevo."));
+    return j;
+  }
+  function pintarAvisoCuenta() {
+    const box = document.getElementById("pay-cuenta");
+    if (box) box.innerHTML = cuentaActual
+      ? `${escapar(t("Compras como"))} <strong>${escapar(cuentaActual.nombre || cuentaActual.email)}</strong> · ${escapar(t("PayPal ya tendrá tu correo y nombre."))}`
+      : `<button type="button" class="link-btn" data-open-cuenta>${escapar(t("Inicia sesión o crea tu cuenta"))}</button> ${escapar(t("para guardar tus compras y tus datos (opcional)."))}`;
+    document.querySelectorAll("[data-cuenta-nav]").forEach((a) => { a.textContent = t("Mi cuenta"); a.classList.toggle("con-sesion", Boolean(cuentaActual)); });
+  }
+  function cambiarModoCuenta(modo) {
+    modoCuenta = modo;
+    document.querySelectorAll("[data-cuenta-tab]").forEach((b) => b.classList.toggle("activa", b.dataset.cuentaTab === modo));
+    const f = document.getElementById("cuenta-form");
+    document.getElementById("cuenta-campo-nombre").hidden = modo !== "registrar";
+    f.clave.autocomplete = modo === "registrar" ? "new-password" : "current-password";
+    document.getElementById("cuenta-btn").textContent = t(modo === "registrar" ? "Crear mi cuenta" : "Entrar");
+    document.getElementById("cuenta-error").textContent = "";
+  }
+  const NOMBRE_ESTADO = { pagado: "Pagado", preparando: "Preparando", enviado: "Enviado", entregado: "Entregado", cancelado: "Cancelado" };
+  function pintarPanelCuenta(pedidos) {
+    const c = cuentaActual;
+    document.getElementById("cuenta-acceso").hidden = true;
+    document.getElementById("cuenta-panel").hidden = false;
+    document.getElementById("cuenta-hola").innerHTML = `${escapar(t("Hola"))}, <strong>${escapar(c.nombre || "")}</strong><br><small>${escapar(c.email)}</small>`;
+    const f = document.getElementById("cuenta-datos");
+    f.nombre.value = c.nombre || "";
+    f.telefono.value = c.telefono || "";
+    const d = c.dir;
+    document.getElementById("cuenta-dir").textContent = d && d.linea1
+      ? `${t("Última dirección de envío:")} ${[d.linea1, d.linea2, d.ciudad, d.estado, d.postal, d.pais].filter(Boolean).join(", ")}`
+      : t("Tu dirección se guarda sola después de tu primera compra.");
+    const lista = document.getElementById("cuenta-pedidos");
+    if (!pedidos) return;
+    lista.innerHTML = pedidos.length ? pedidos.map((p) => {
+      const enlace = enlaceRastreo(p.transportista, p.rastreo);
+      const rastreo = p.rastreo ? `<br><small>${escapar(p.transportista || "")} ${enlace ? `<a href="${enlace}" target="_blank" rel="noopener">${escapar(p.rastreo)}</a>` : escapar(p.rastreo)}</small>` : "";
+      return `<details class="cuenta-pedido"><summary><span><strong>${escapar(p.numero)}</strong> · ${escapar(new Date(p.fecha).toLocaleDateString())}</span>
+        <span class="cuenta-estado">${escapar(t(NOMBRE_ESTADO[p.estado] || p.estado))}</span><span>${dinero(p.total)}</span></summary>
+        <ul>${p.prendas.map((x) => `<li>${x.cantidad} × ${escapar(x.nombre)}</li>`).join("")}</ul>
+        <small>${escapar(t("Envío"))}: ${p.envio ? dinero(p.envio) : t("Gratis")} · ${escapar(p.direccion)}</small>${rastreo}
+        ${p.items && p.items.length ? `<button type="button" class="link-btn" data-repetir="${escapar(p.numero)}">${escapar(t("Volver a comprar"))}</button>` : ""}</details>`;
+    }).join("") : `<p class="cart-note">${escapar(t("Todavía no tienes compras con esta cuenta."))}</p>`;
+    lista.querySelectorAll("[data-repetir]").forEach((b) => b.addEventListener("click", () => {
+      const p = pedidos.find((x) => x.numero === b.dataset.repetir);
+      p.items.forEach((i) => seleccion.push({ id: i.id, color: i.color, talla: i.talla, cantidad: i.cant }));
+      guardar(); pintarSeleccion();
+      document.getElementById("cuenta-modal").close();
+      abrir();
+    }));
+  }
+  async function refrescarCuenta() {
+    if (!sesion()) { cuentaActual = null; pintarAvisoCuenta(); return null; }
+    try {
+      const j = await llamarCuenta({ accion: "yo" });
+      cuentaActual = j.cuenta;
+      pintarAvisoCuenta();
+      if (document.getElementById("cuenta-modal").open) pintarPanelCuenta(j.pedidos);
+      return j;
+    } catch (x) { pintarAvisoCuenta(); return null; }
+  }
+  async function abrirCuenta() {
+    const modal = document.getElementById("cuenta-modal");
+    if (!modal.open) modal.showModal();
+    if (sesion()) {
+      const j = await refrescarCuenta();
+      if (j) return pintarPanelCuenta(j.pedidos);
+    }
+    document.getElementById("cuenta-acceso").hidden = false;
+    document.getElementById("cuenta-panel").hidden = true;
+    cambiarModoCuenta(modoCuenta);
+  }
+  async function enviarCuenta(e) {
+    e.preventDefault();
+    const f = e.target, err = document.getElementById("cuenta-error"), btn = document.getElementById("cuenta-btn");
+    err.textContent = "";
+    if (modoCuenta === "registrar" && !f.nombre.value.trim()) { f.nombre.focus(); err.textContent = t("Escribe tu nombre."); return; }
+    if (!f.email.checkValidity() || !f.email.value.trim()) { f.email.focus(); err.textContent = t("Revisa el correo electrónico."); return; }
+    if (f.clave.value.length < 8) { f.clave.focus(); err.textContent = t("La contraseña debe tener al menos 8 caracteres."); return; }
+    btn.disabled = true;
+    try {
+      const j = await llamarCuenta({ accion: modoCuenta, nombre: f.nombre.value, email: f.email.value, clave: f.clave.value });
+      ponerSesion(j.token);
+      cuentaActual = j.cuenta;
+      f.reset();
+      pintarAvisoCuenta();
+      await abrirCuenta();
+    } catch (x) { err.textContent = x.message; }
+    btn.disabled = false;
+  }
+  async function guardarDatosCuenta(e) {
+    e.preventDefault();
+    const f = e.target, msg = document.getElementById("cuenta-datos-msg");
+    msg.textContent = "";
+    try {
+      const j = await llamarCuenta({ accion: "guardar", nombre: f.nombre.value, telefono: f.telefono.value });
+      cuentaActual = j.cuenta;
+      pintarAvisoCuenta();
+      msg.textContent = t("Datos guardados.");
+    } catch (x) { msg.textContent = x.message; }
+  }
+  function iniciarCuenta() {
+    document.getElementById("cuenta-form").addEventListener("submit", enviarCuenta);
+    document.getElementById("cuenta-datos").addEventListener("submit", guardarDatosCuenta);
+    document.getElementById("cuenta-salir").addEventListener("click", async () => {
+      await llamarCuenta({ accion: "salir" }).catch(() => {});
+      ponerSesion(""); cuentaActual = null; pintarAvisoCuenta();
+      document.getElementById("cuenta-modal").close();
+    });
+    document.addEventListener("click", (e) => {
+      if (e.target.closest("[data-open-cuenta]")) { e.preventDefault(); abrirCuenta(); }
+      if (e.target.closest("[data-close-cuenta]")) document.getElementById("cuenta-modal").close();
+      const tab = e.target.closest("[data-cuenta-tab]");
+      if (tab) cambiarModoCuenta(tab.dataset.cuentaTab);
+    });
+    if (location.hash === "#mi-cuenta") abrirCuenta();
+    refrescarCuenta();
   }
 
   // ---------- Mi pedido ----------
@@ -976,18 +991,9 @@
       if (e.target.closest("#cart-items")) alHacerClicEnSeleccion(e);
     });
     const formPago = document.getElementById("pago-tarjeta");
-    llenarPaises();
     pintarResumenPago();
     formPago.addEventListener("submit", pagarConTarjeta);
-    formPago.pais.addEventListener("change", ajustarDireccion);
-    formPago.addEventListener("input", (e) => { if (e.target.name !== "pais") ocultarConfirmacion(); });
-    document.getElementById("confirmar-corregir").addEventListener("click", () => { ocultarConfirmacion(); formPago.linea1.focus(); });
-    document.getElementById("confirmar-ok").addEventListener("click", () => {
-      direccionConfirmada = true;
-      document.getElementById("confirmar-dir").hidden = true;
-      document.getElementById("pago-btn").hidden = false;
-      formPago.requestSubmit();
-    });
+    iniciarCuenta();
     revisarRetornoDePago();
     // El showroom de cada sección avisa cuando agrega a la bolsa o quiere abrirla
     window.addEventListener("message", (e) => {
