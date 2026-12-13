@@ -20,7 +20,7 @@ window.ZEVIX_CONFIG = {
   email: "grahamsportingapparel@gmail.com",
   moneda: "US$",
   // Dirección del servidor de pago (PayPal). Vacío = misma web ("api/checkout").
-  pagoEndpoint: "https://zevix-six.vercel.app/api/checkout",
+  pagoEndpoint: "https://www.zevixglobal.com/api/checkout",
 };
 
 /*
