@@ -42,6 +42,27 @@ async function vendidosDesde(desde) {
 let cache = null;
 async function inventario({ fresco = false } = {}) {
   if (!fresco && cache && Date.now() - cache.t < 20000) return cache.datos;
+  const L = require("./logistica");
+  if (await L.modoAlmacenes()) {
+    // Inventario por almacén: suma de los almacenes − prendas de pedidos pagados que aún no salieron
+    const [stock, reserv] = await Promise.all([L.stockTodos(), L.reservados()]);
+    const datos = { activo: true, modo: "almacenes", almacenes: L.ALMACENES, productos: {} };
+    for (const p of catalogo()) {
+      datos.productos[p.id] = {};
+      for (const color of p.colores) {
+        datos.productos[p.id][color] = {};
+        for (const talla of p.tallas) {
+          const sku = L.skuDe(p.id, color, talla);
+          const porAlmacen = Object.fromEntries(Object.keys(L.ALMACENES).map((a) => [a, stock[a][sku] || 0]));
+          const contado = Object.values(porAlmacen).reduce((s, n) => s + Math.max(0, n), 0);
+          const vendido = reserv[sku] || 0;
+          datos.productos[p.id][color][talla] = { sku, contado, vendido, disponible: Math.max(0, contado - vendido), porAlmacen };
+        }
+      }
+    }
+    cache = { t: Date.now(), datos };
+    return datos;
+  }
   const b = await leerBase();
   let datos = { activo: false, desde: null, productos: {} };
   if (b) {
@@ -106,4 +127,5 @@ async function guardarInventario(datos) {
   return inventario({ fresco: true });
 }
 
-module.exports = { inventario, agotados, disponibleDe, guardarInventario, prendasDePedido };
+const limpiarCache = () => { cache = null; };
+module.exports = { inventario, agotados, disponibleDe, guardarInventario, prendasDePedido, limpiarCache };

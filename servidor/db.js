@@ -84,4 +84,34 @@ async function claves(prefijo) {
   return Object.keys(d).filter((k) => k.startsWith(prefijo) && !(d[k].vence && d[k].vence < Date.now()));
 }
 
-module.exports = { leer, guardar, borrar, leerPedido, guardarPedido, todosLosPedidos, claves, modo };
+// ---- números por campo (inventario por almacén): hash "stock:<almacén>" → sku = unidades ----
+async function sumar(clave, campo, n) {
+  if (modo() === "redis") return Number(await redis("HINCRBY", clave, campo, String(Math.trunc(n))));
+  const d = leerLocal(); const h = (d[clave] = d[clave] || { valor: {}, vence: 0 }).valor;
+  h[campo] = (h[campo] || 0) + Math.trunc(n); escribirLocal(d); return h[campo];
+}
+async function fijar(clave, campo, n) {
+  if (modo() === "redis") return redis("HSET", clave, campo, String(Math.trunc(n)));
+  const d = leerLocal(); const h = (d[clave] = d[clave] || { valor: {}, vence: 0 }).valor;
+  h[campo] = Math.trunc(n); escribirLocal(d);
+}
+async function campos(clave) {
+  if (modo() === "redis") {
+    const plano = (await redis("HGETALL", clave)) || []; const o = {};
+    for (let i = 0; i < plano.length; i += 2) o[plano[i]] = Number(plano[i + 1]) || 0;
+    return o;
+  }
+  const v = leerLocal()[clave]; return v ? { ...v.valor } : {};
+}
+// ---- listas (historial de movimientos): lo más nuevo primero, se guardan los últimos "max" ----
+async function anotar(clave, valor, max = 2000) {
+  if (modo() === "redis") { await redis("LPUSH", clave, JSON.stringify(valor)); return redis("LTRIM", clave, "0", String(max - 1)); }
+  const d = leerLocal(); const l = (d[clave] = d[clave] || { valor: [], vence: 0 }).valor;
+  l.unshift(valor); l.length = Math.min(l.length, max); escribirLocal(d);
+}
+async function lista(clave, n = 200) {
+  if (modo() === "redis") return ((await redis("LRANGE", clave, "0", String(n - 1))) || []).map((x) => { try { return JSON.parse(x); } catch { return null; } }).filter(Boolean);
+  const v = leerLocal()[clave]; return v ? v.valor.slice(0, n) : [];
+}
+
+module.exports = { leer, guardar, borrar, leerPedido, guardarPedido, todosLosPedidos, claves, sumar, fijar, campos, anotar, lista, modo };

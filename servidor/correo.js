@@ -141,6 +141,38 @@ function correoCancelado(p) {
   });
 }
 
+function correoEnRuta(p) {
+  return enviar({
+    para: (p.cliente || {}).email,
+    asunto: `Tu pedido ZEVIX ${p.numero} sale hoy para entrega`,
+    html: plantilla("Tu pedido está en ruta de entrega 🚚", `
+      <p style="font-size:14px;line-height:1.55">Tu pedido <b>${esc(p.numero)}</b> va camino a tu dirección. Ten tu teléfono a mano por si el repartidor te llama.</p>
+      ${datosEnvio(p)}${boton("Ver mi pedido", `${TIENDA}/#mi-cuenta`)}`),
+  });
+}
+function correoIncidencia(p) {
+  const ult = (p.eventos || []).slice(-1)[0] || {};
+  return enviar({
+    para: (p.cliente || {}).email,
+    asunto: `Necesitamos tu ayuda con la entrega de tu pedido ${p.numero}`,
+    html: plantilla("Hubo un problema con tu entrega", `
+      <p style="font-size:14px;line-height:1.55">Con tu pedido <b>${esc(p.numero)}</b> pasó lo siguiente: <b>${esc(ult.texto || "incidencia en la entrega")}</b>.
+      Responde este correo o escríbenos por WhatsApp para coordinar la entrega.</p>${datosEnvio(p)}`),
+  });
+}
+function correoInventarioBajo(lista) {
+  const para = process.env.CORREO_AVISOS;
+  if (!para) return Promise.resolve({ enviado: false });
+  const nombres = { orlando: "Orlando", hazleton: "Hazleton", rd: "RD" };
+  const filas = lista.map((x) => `<tr><td style="padding:6px 0;border-bottom:1px solid #eee">${esc(x.nombre)} · ${esc(x.color)} · ${esc(x.talla)}<br><small style="color:#888">${esc(x.sku)} — ${Object.entries(x.porAlmacen || {}).map(([a, n]) => `${nombres[a]}: ${n}`).join(" · ")}</small></td><td align="right" style="font-weight:800;color:${x.disponible ? "#b58a00" : "#b00"}">${x.disponible}</td></tr>`).join("");
+  return enviar({
+    para,
+    asunto: `⚠️ Inventario bajo: ${lista.length} prenda${lista.length === 1 ? "" : "s"}`,
+    html: plantilla("Prendas por agotarse", `<p style="font-size:14px">Quedan 2 o menos disponibles para la venta:</p>
+      <table role="presentation" width="100%" style="font-size:14px">${filas}</table>${boton("Ver inventario", `${TIENDA}/admin`)}`),
+  });
+}
+
 // ---------- correos de cuentas ----------
 const correoBienvenida = (c) => enviar({
   para: c.email,
@@ -189,6 +221,6 @@ async function correosDePrueba() {
 }
 
 module.exports = {
-  enviar, correoConfirmacion, correoAvisoMarca, correoEnviado, correoEntregado, correoCancelado,
-  correoBienvenida, correoCodigo, correoClaveCambiada, correosDePrueba, configurado: () => Boolean(String(process.env.RESEND_API_KEY || "").trim()),
+  enviar, correoConfirmacion, correoAvisoMarca, correoEnviado, correoEntregado, correoCancelado, correoEnRuta, correoIncidencia, correoInventarioBajo,
+  correoBienvenida, correoCodigo, correoClaveCambiada, correosDePrueba, plantillaPublica: (t, c) => plantilla(t, c), configurado: () => Boolean(String(process.env.RESEND_API_KEY || "").trim()),
 };

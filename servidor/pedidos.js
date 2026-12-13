@@ -5,8 +5,12 @@ const db = require("./db");
 const ESTADOS = {
   pagado: "Pago recibido",
   preparando: "Preparando tu pedido",
+  almacen: "Recibido en almacén",
+  transportista: "Entregado al transportista",
   enviado: "Enviado",
+  en_ruta: "En ruta de entrega",
   entregado: "Entregado",
+  incidencia: "Incidencia en la entrega",
   cancelado: "Cancelado",
 };
 
@@ -49,8 +53,8 @@ async function buscarPedido(numero, email) {
     throw new Error("No encontramos un pedido con ese número y correo. Si acabas de pagar, espera un minuto y vuelve a intentar.");
   const ped = aPedido(g);
   // datos internos que el cliente no ve
-  for (const k of ["pagoId", "almacen", "almacenFijado", "estadoUS", "ciudad", "paypal", "resenas", "items", "idioma"]) delete ped[k];
-  return ped;
+  for (const k of ["pagoId", "almacen", "almacenFijado", "estadoUS", "ciudad", "paypal", "resenas", "items", "idioma", "eventos", "stockDe", "correos", "cuenta"]) delete ped[k];
+  return { ...ped, ...require("./logistica").lineaCliente(g) };
 }
 
 // MARCA: todos los pedidos pagados (más nuevos primero)
@@ -78,6 +82,7 @@ async function actualizarPedido(numero, cambios, usuario = "admin") {
   const antes = g.estado;
   if (cambios.estado) {
     if (!ESTADOS[cambios.estado]) throw new Error("Estado no válido.");
+    if (cambios.estado !== antes) require("./logistica").evento(g, cambios.estado, cambios.por || { nombre: usuario }, { nota: "Cambio manual en el panel" });
     g.estado = cambios.estado;
   }
   if (cambios.almacen != null) {
@@ -89,7 +94,7 @@ async function actualizarPedido(numero, cambios, usuario = "admin") {
   g.actualizado = new Date().toISOString();
   // Correo automático a la clienta cuando su pedido sale, llega o se cancela (una sola vez por estado)
   let correoEnviado = "";
-  const AVISO = { enviado: "correoEnviado", entregado: "correoEntregado", cancelado: "correoCancelado" };
+  const AVISO = { enviado: "correoEnviado", transportista: "correoEnviado", en_ruta: "correoEnRuta", entregado: "correoEntregado", cancelado: "correoCancelado" };
   const reenviar = cambios.reenviar === "confirmacion" ? "correoConfirmacion" : "";
   const fn = reenviar || (g.estado !== antes && AVISO[g.estado]) || "";
   if (fn && !(g.correos || {})[reenviar ? "confirmacion-r" + Date.now() : g.estado]) {
@@ -124,4 +129,4 @@ function claveAdminValida(dada, real) {
   return crypto.timingSafeEqual(a, b);
 }
 
-module.exports = { buscarPedido, listarPedidos, actualizarPedido, claveAdminValida, usuarioPanel, pedidosDe, ESTADOS };
+module.exports = { almacenAuto, buscarPedido, listarPedidos, actualizarPedido, claveAdminValida, usuarioPanel, pedidosDe, ESTADOS, ESTADOS_ALMACEN };

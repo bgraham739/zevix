@@ -819,18 +819,24 @@
     } catch (x) { err.textContent = x.message; }
     btn.disabled = false;
   }
-  const NOMBRE_ESTADO = { pagado: "Pagado", preparando: "Preparando", enviado: "Enviado", entregado: "Entregado", cancelado: "Cancelado" };
-  const EN_CURSO = ["pagado", "preparando", "enviado"];
+  const NOMBRE_ESTADO = { pagado: "Pagado", preparando: "Preparando", enviado: "Enviado", en_ruta: "En ruta", entregado: "Entregado", cancelado: "Cancelado" };
+  const EN_CURSO = ["pagado", "preparando", "enviado", "en_ruta"];
+  const fechaPaso = (p, e) => (p.fechasPasos || {})[e] ? new Date(p.fechasPasos[e]).toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "America/Santo_Domingo" }) : "";
+  const pasosHTML = (p, tr) => {
+    const actual = PASOS.indexOf(p.estadoCliente || p.estado);
+    return `<ol class="pedido-pasos pasos-5">${PASOS.map((e, i) => `<li class="${i <= actual ? "hecho" : ""}${i === actual ? " actual" : ""}"><span></span>${escapar(tr(NOMBRE_PASO[e]))}${fechaPaso(p, e) ? `<small>${fechaPaso(p, e)}</small>` : ""}</li>`).join("")}</ol>
+      ${p.incidencia ? `<p class="pedido-cancelado">${escapar(tr("Aviso de entrega:"))} ${escapar(p.incidencia)}. ${escapar(tr("Escríbenos para coordinar."))}</p>` : ""}`;
+  };
   function verSeccionCuenta(sec) {
     document.querySelectorAll("[data-cuenta-seccion]").forEach((b) => b.classList.toggle("activa", b.dataset.cuentaSeccion === sec));
     document.querySelectorAll("#cuenta-panel [data-seccion]").forEach((d) => { d.hidden = d.dataset.seccion !== sec; });
   }
   // Un pedido con su estado (barra de pasos), rastreo, prendas, envío y "Volver a comprar"
   function tarjetaPedido(p, abierto) {
-    const actual = PASOS.indexOf(p.estado);
+    p = { ...p, estado: p.estadoCliente || p.estado };
     const pasos = p.estado === "cancelado"
       ? `<p class="pedido-cancelado">${escapar(t("Este pedido fue cancelado. Escríbenos si tienes dudas."))}</p>`
-      : `<ol class="pedido-pasos">${PASOS.map((e, i) => `<li class="${i <= actual ? "hecho" : ""}${i === actual ? " actual" : ""}"><span></span>${escapar(t(NOMBRE_PASO[e]))}</li>`).join("")}</ol>`;
+      : pasosHTML(p, t);
     const enlace = enlaceRastreo(p.transportista, p.rastreo);
     const rastreo = p.rastreo
       ? `<div class="pedido-rastreo"><b>${escapar(t("Rastreo:"))}</b> ${escapar(p.transportista || "")} · <code>${escapar(p.rastreo)}</code>${enlace ? ` · <a href="${enlace}" target="_blank" rel="noopener">${escapar(t("Ver dónde va mi paquete →"))}</a>` : ""}</div>`
@@ -1016,8 +1022,8 @@
 
   // ---------- Mi pedido ----------
   const apiBase = () => (CONFIG.pagoEndpoint || "api/checkout").replace(/checkout$/, "");
-  const PASOS = ["pagado", "preparando", "enviado", "entregado"];
-  const NOMBRE_PASO = { pagado: "Pagado", preparando: "Preparando", enviado: "Enviado", entregado: "Entregado" };
+  const PASOS = ["pagado", "preparando", "enviado", "en_ruta", "entregado"];
+  const NOMBRE_PASO = { pagado: "Pagado", preparando: "Preparando", enviado: "Enviado", en_ruta: "En ruta", entregado: "Entregado" };
 
   // Enlace a la página de rastreo de cada transportista
   function enlaceRastreo(transportista, numero) {
@@ -1032,10 +1038,10 @@
   }
 
   function pintarPedido(p) {
-    const actual = PASOS.indexOf(p.estado);
+    p = { ...p, estado: p.estadoCliente || p.estado };
     const linea = p.estado === "cancelado"
       ? `<p class="pedido-cancelado">Este pedido fue cancelado. Escríbenos si tienes dudas.</p>`
-      : `<ol class="pedido-pasos">${PASOS.map((e, i) => `<li class="${i <= actual ? "hecho" : ""}${i === actual ? " actual" : ""}"><span></span>${NOMBRE_PASO[e]}</li>`).join("")}</ol>`;
+      : pasosHTML(p, (x) => x);
     const enlace = enlaceRastreo(p.transportista, p.rastreo);
     const rastreo = p.rastreo
       ? `<div class="pedido-rastreo"><b>Rastreo:</b> ${escapar(p.transportista || "Transportista")} · <code>${escapar(p.rastreo)}</code>${enlace ? ` · <a href="${enlace}" target="_blank" rel="noopener">Ver dónde va mi paquete →</a>` : ""}</div>`

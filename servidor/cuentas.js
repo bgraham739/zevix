@@ -95,7 +95,9 @@ async function salir(token) {
 // Pedidos de la clienta: los hechos con su sesión o con su mismo correo
 async function historial(email) {
   const lista = (await db.todosLosPedidos()).filter((p) => p.cuenta === email || String((p.cliente || {}).email || "").toLowerCase() === email);
+  const { lineaCliente } = require("./logistica");
   return lista.map((p) => ({
+    ...lineaCliente(p),
     numero: p.numero, fecha: p.fecha, estado: p.estado, total: p.total, envio: p.envio,
     prendas: p.prendas || [], items: p.items || [], direccion: p.direccion || "",
     transportista: p.transportista || "", rastreo: p.rastreo || "", prueba: Boolean(p.prueba),

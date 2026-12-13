@@ -8,7 +8,7 @@
   <title>ZEVIX · Pedidos</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=202612131823" />
+  <link rel="stylesheet" href="styles.css?v=202612131946" />
   <style>
     body { min-height: 100vh; }
     .adm { width: min(1100px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 60px; }
@@ -100,6 +100,25 @@
     .adm-zona dd { text-align: right; font-weight: 700; }
     .adm-dos { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; }
     @media (max-width: 760px) { .adm-dos { grid-template-columns: 1fr; } }
+    .adm-territorio { border: 1px solid var(--lime); border-radius: 14px; padding: 10px 14px; margin-bottom: 14px; font-size: .9rem; }
+    .adm-territorio small { color: var(--muted); }
+    .adm-link { background: none; border: 0; color: var(--lime); text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
+    .adm-codigo { background: #fff; border-radius: 8px; padding: 6px; max-width: 280px; margin: 8px 0; }
+    .adm-codigo svg { width: 100%; height: auto; display: block; }
+    .adm-linea { margin-top: 8px; font-size: .84rem; }
+    .adm-linea summary { cursor: pointer; color: var(--lime); }
+    .adm-linea ol { list-style: none; padding: 6px 0 0 12px; border-left: 2px solid var(--line); margin: 6px 0 0 4px; }
+    .adm-linea li { margin: 0 0 8px; } .adm-linea small { color: var(--muted); }
+    .adm-linea .ev-incidencia b { color: #ff8a65; } .adm-linea .ev-entregado b { color: var(--lime); }
+    .esc-modos { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .esc-caja { display: grid; gap: 10px; max-width: 560px; }
+    .esc-fila { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+    .esc-fila .cart-field { flex: 1; min-width: 140px; }
+    .esc-video { width: 100%; max-width: 560px; border-radius: 14px; background: #000; aspect-ratio: 4 / 3; object-fit: cover; }
+    .esc-log { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 6px; max-width: 560px; }
+    .esc-log li { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; font-size: .86rem; }
+    .esc-log li.ok { border-color: var(--lime); } .esc-log li.mal { border-color: #ff6b6b; color: #ffb3b3; }
+    .adm-et-prendas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
     .adm-nota { color: var(--muted); font-size: 0.85rem; margin-bottom: 12px; }
     .adm-vacio { color: var(--muted); text-align: center; padding: 40px; border: 1px dashed var(--line); border-radius: 18px; }
     @media (max-width: 760px) { .adm-pedido { grid-template-columns: 1fr; } .adm-resumen { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -110,9 +129,20 @@
     <form class="adm-login" id="login">
       <h1>ZEVIX · Pedidos</h1>
       <p class="cart-note">Panel interno de la marca.</p>
+      <label class="cart-field">Correo<input type="email" id="correo" autocomplete="username" placeholder="tu@correo.com" /></label>
       <label class="cart-field">Contraseña<input type="password" id="clave" autocomplete="current-password" required /></label>
       <p class="card-msg error" id="login-error"></p>
       <button class="button button-lime cart-send" type="submit">Entrar</button>
+      <p class="cart-note"><button type="button" class="adm-link" id="adm-olvide">¿Olvidaste tu contraseña?</button></p>
+      <p class="cart-note">Si entras con la contraseña general de la tienda, deja el correo vacío.</p>
+    </form>
+    <form class="adm-login" id="crear-clave" hidden>
+      <h1>Crea tu contraseña</h1>
+      <p class="cart-note">Panel de ZEVIX Performance Wear. Mínimo 8 caracteres.</p>
+      <label class="cart-field">Contraseña nueva<input type="password" id="clave-nueva" autocomplete="new-password" minlength="8" required /></label>
+      <label class="cart-field">Repítela<input type="password" id="clave-nueva2" autocomplete="new-password" minlength="8" required /></label>
+      <p class="card-msg error" id="crear-error"></p>
+      <button class="button button-lime cart-send" type="submit">Guardar y entrar</button>
     </form>
 
     <section id="panel" hidden>
@@ -123,13 +153,16 @@
           <button class="button button-ghost" id="salir" type="button">Salir</button>
         </div>
       </div>
+      <div class="adm-territorio" id="territorio" hidden></div>
       <div class="adm-zonas-sel" id="zonas" hidden></div>
       <nav class="adm-tabs" id="tabs" hidden>
         <button type="button" class="adm-tab activo" data-tab="pedidos">Pedidos</button>
+        <button type="button" class="adm-tab" data-tab="escanear">Escanear</button>
         <button type="button" class="adm-tab" data-tab="lugares">Ventas por zona</button>
         <button type="button" class="adm-tab" data-tab="inventario">Inventario</button>
         <button type="button" class="adm-tab" data-tab="resenas">Reseñas</button>
         <button type="button" class="adm-tab" data-tab="clientes">Clientes y soporte</button>
+        <button type="button" class="adm-tab" data-tab="usuarios">Usuarios del panel</button>
       </nav>
       <div id="vista-pedidos">
         <div class="adm-resumen" id="resumen"></div>
@@ -139,6 +172,8 @@
       <div id="vista-inventario" hidden></div>
       <div id="vista-resenas" hidden></div>
       <div id="vista-clientes" hidden></div>
+      <div id="vista-escanear" hidden></div>
+      <div id="vista-usuarios" hidden></div>
     </section>
   </main>
   <dialog class="adm-et-modal" id="etiqueta-modal" aria-labelledby="etiqueta-titulo">
@@ -153,8 +188,10 @@
     </div>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="productos.js?v=202612131823"></script>
-  <script src="admin.js?v=202612131823"></script>
+  <script src="productos.js?v=202612131946"></script>
+  <script src="codigo128.js?v=202612131946"></script>
+  <script src="admin-logistica.js?v=202612131946"></script>
+  <script src="admin.js?v=202612131946"></script>
   <datalist id="adm-transportistas"><option value="USPS"><option value="UPS"><option value="FedEx"><option value="DHL"><option value="Courier local"></datalist>
 </body>
 </html>

@@ -1226,6 +1226,8 @@ section[id] { scroll-margin-top: 90px; }
 .pedido-pasos li.hecho span { background: var(--lime); border-color: var(--lime); }
 .pedido-pasos li.hecho::before { background: var(--lime); }
 .pedido-pasos li.actual span { box-shadow: 0 0 0 4px rgba(198,255,0,0.25); }
+.pedido-pasos.pasos-5 { grid-template-columns: repeat(5, 1fr); }
+.pedido-pasos li small { font-size: 0.66rem; color: var(--muted); margin-top: -3px; }
 .pedido-rastreo { background: var(--panel); border: 1px solid var(--lime); border-radius: 12px; padding: 10px 14px; font-size: 0.9rem; }
 .pedido-rastreo code { color: var(--lime); }
 .pedido-prendas { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 0.88rem; }

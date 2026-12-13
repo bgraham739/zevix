@@ -2,7 +2,8 @@
 (function () {
   const CONFIG = window.ZEVIX_CONFIG || {};
   const API = (CONFIG.pagoEndpoint || "api/checkout").replace(/checkout$/, "") + "admin";
-  const ESTADOS = { pagado: "Pagado", preparando: "Preparando", enviado: "Enviado", entregado: "Entregado", cancelado: "Cancelado" };
+  const ESTADOS = { pagado: "Pagado", preparando: "Preparando", almacen: "Recibido en almacén", transportista: "Entregado al transportista",
+    enviado: "Enviado", en_ruta: "En ruta de entrega", entregado: "Entregado", incidencia: "Incidencia", cancelado: "Cancelado" };
   // Almacenes. El servidor ya asigna cada pedido a su almacén según el estado del cliente.
   const ALMACENES = { hazleton: "Hazleton, PA", orlando: "Orlando, FL", rd: "República Dominicana" };
   let usuario = { id: "admin", nombre: "Administrador" };
@@ -15,7 +16,14 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const dinero = (n) => `US$ ${Number(n).toFixed(2)}`;
   let clave = "";
-  try { clave = sessionStorage.getItem("zevix-admin") || ""; } catch (e) { /* sin almacenamiento */ }
+  try { clave = localStorage.getItem("zevix-admin-s") || sessionStorage.getItem("zevix-admin") || ""; } catch (e) { /* sin almacenamiento */ }
+  function guardarClave(c) {
+    clave = c;
+    try {
+      localStorage.removeItem("zevix-admin-s"); sessionStorage.removeItem("zevix-admin");
+      if (c.startsWith("s:")) localStorage.setItem("zevix-admin-s", c); else if (c) sessionStorage.setItem("zevix-admin", c);
+    } catch (e) { /* nada */ }
+  }
 
   function avisar(t) {
     const el = $("toast"); el.textContent = t; el.classList.add("show");
@@ -34,6 +42,13 @@
     return j;
   }
 
+  // Historial del pedido: cada escaneo o cambio con fecha, hora y quién lo hizo (hora de Santo Domingo)
+  const hora = (f) => new Date(f).toLocaleString("es-DO", { timeZone: "America/Santo_Domingo", dateStyle: "short", timeStyle: "short" });
+  function lineaTiempo(p) {
+    const ev = p.eventos && p.eventos.length ? p.eventos : [{ estado: "pagado", fecha: p.fecha, por: "PayPal" }];
+    return `<details class="adm-linea"><summary>Historial (${ev.length})</summary><ol>${ev.map((e) => `<li class="ev-${esc(e.estado)}">
+      <b>${esc(e.texto || ESTADOS[e.estado] || e.estado)}</b> · ${hora(e.fecha)}<br><small>${esc(e.por || "")}${e.transportista ? ` · ${esc(e.transportista)}` : ""}${e.recibio ? ` · Recibió: ${esc(e.recibio)}` : ""}${e.nota ? ` · ${esc(e.nota)}` : ""}${e.correccion ? ` · Corrección ${esc(e.correccion)}` : ""}</small></li>`).join("")}</ol></details>`;
+  }
   function tarjeta(p) {
     const tel = (p.cliente.telefono || "").replace(/\D/g, "");
     const msg = encodeURIComponent(`Hola ${p.cliente.nombre}, te escribimos de ZEVIX sobre tu pedido ${p.numero}.`);
@@ -46,6 +61,8 @@
           <ul>${p.prendas.map((x) => `<li><strong>${x.cantidad} ×</strong> ${esc(x.nombre)}</li>`).join("")}</ul>
           <p><strong>${esc(p.cliente.nombre)}</strong> · ${esc(p.cliente.email)} · ${esc(p.cliente.telefono)}</p>
           <p>${esc(p.direccion)} ${p.direccion ? `<button type="button" class="adm-copiar" data-copiar="${esc(`${p.cliente.nombre}\n${p.direccion}`)}">Copiar dirección</button>` : ""}</p>
+          ${p.numero && window.ZEVIX_CODIGO128 ? `<div class="adm-codigo">${window.ZEVIX_CODIGO128(p.numero, { alto: 42, modulo: 1.6 })}</div>` : ""}
+          ${lineaTiempo(p)}
         </div>
         <form class="adm-form">
           <label class="cart-field">Estado
@@ -60,6 +77,8 @@
           <div class="adm-acciones">
             <button class="button button-lime" type="submit">Guardar</button>
             <button class="button button-ghost" type="button" data-etiqueta="${esc(p.pagoId || p.numero)}">Imprimir etiqueta</button>
+            <button class="button button-ghost" type="button" data-incidencia="${esc(p.numero)}">Registrar incidencia</button>
+            ${p.almacen === "rd" || esAdmin() ? `<button class="button button-ghost" type="button" data-enlace-rep="${esc(p.numero)}">Enlace del repartidor</button>` : ""}
             ${p.cliente.email ? `<button class="button button-ghost" type="button" data-reenviar="${esc(p.pagoId || p.numero)}">Reenviar correo de confirmación</button>` : ""}
             ${tel ? `<a class="button button-ghost" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${msg}">WhatsApp cliente</a>` : ""}
             ${enPayPal ? `<a class="button button-ghost" target="_blank" rel="noopener" href="${enPayPal}">Ver en PayPal</a>` : ""}
@@ -71,8 +90,10 @@
   // Recuadros del resumen: al hacer clic filtran la lista
   const FILTROS = {
     todos: { nombre: "Pedidos", ver: () => true },
-    despachar: { nombre: "Por despachar", ver: (p) => p.estado === "pagado" || p.estado === "preparando" },
-    camino: { nombre: "En camino", ver: (p) => p.estado === "enviado" },
+    despachar: { nombre: "Por despachar", ver: (p) => ["pagado", "preparando"].includes(p.estado) },
+    almacen: { nombre: "En almacén", ver: (p) => p.estado === "almacen" },
+    camino: { nombre: "En camino", ver: (p) => ["transportista", "enviado", "en_ruta"].includes(p.estado) },
+    incidencias: { nombre: "Incidencias", ver: (p) => p.estado === "incidencia" },
     entregados: { nombre: "Entregados", ver: (p) => p.estado === "entregado" },
     cancelados: { nombre: "Cancelados", ver: (p) => p.estado === "cancelado" },
   };
@@ -105,9 +126,12 @@
       pedidos = j.pedidos;
       if (j.usuario) usuario = j.usuario;
       pintarZonas();
-      $("tabs").hidden = !esAdmin();
-      if (!esAdmin()) verPestana("pedidos");
-      else if (pestana === "lugares") pintarLugares();
+      $("tabs").hidden = false;
+      document.querySelectorAll(".adm-tab").forEach((b) => { b.hidden = !esAdmin() && !["pedidos", "escanear", "inventario"].includes(b.dataset.tab); });
+      $("territorio").hidden = esAdmin();
+      if (!esAdmin()) $("territorio").innerHTML = `<b>${esc(usuario.rolTexto || usuario.nombre)}</b>${usuario.email ? ` · ${esc(usuario.email)}` : ""}<br>
+        <small>${(usuario.territorio || []).length > 1 ? `Estados que cubres: ${(usuario.territorio || []).map(esc).join(", ")}` : `Cubres: ${esc((usuario.territorio || [])[0] || "")}`}</small>`;
+      if (pestana === "lugares") pintarLugares();
       pintar();
     } catch (e) {
       $("lista").innerHTML = `<p class="adm-vacio">${esc(e.message)}</p>`;
@@ -118,19 +142,25 @@
     $("login").hidden = true; $("clave").value = ""; $("panel").hidden = false; cargar();
   }
   function salir() {
-    clave = ""; try { sessionStorage.removeItem("zevix-admin"); } catch (e) { /* nada */ }
+    guardarClave("");
     $("panel").hidden = true; $("login").hidden = false;
   }
 
+  async function sinSesion(accion, datos) {
+    const r = await fetch(API + "?" + accion + "=1", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "Error al conectar.");
+    return j;
+  }
   $("login").addEventListener("submit", async (e) => {
     e.preventDefault();
-    clave = $("clave").value.trim();
     $("login-error").textContent = "";
+    const correo = $("correo").value.trim(), c = $("clave").value.trim();
     try {
-      await llamar("GET");
-      try { sessionStorage.setItem("zevix-admin", clave); } catch (x) { /* nada */ }
+      if (correo) { const j = await sinSesion("entrar", { email: correo, clave: c }); guardarClave(j.token); }
+      else { guardarClave(c); await llamar("GET"); }
       entrar();
-    } catch (x) { $("login-error").textContent = x.message; }
+    } catch (x) { guardarClave(""); $("login-error").textContent = x.message; }
   });
   $("recargar").addEventListener("click", cargar);
   $("salir").addEventListener("click", salir);
@@ -181,7 +211,7 @@
     "": ["República Dominicana"],
   };
   const PAISES = Object.assign({}, ...(window.ZEVIX_ENVIOS || []).map((z) => z.paises));
-  function etiquetaHTML(p) {
+  function etiquetaHTML(p, enlace = "") {
     const C = window.ZEVIX_CONFIG || {};
     const d = p.dir || {};
     const usa = d.pais === "US" || d.pais === "PR";
@@ -212,6 +242,10 @@
   .info b { font-size: 11px; }
   ul { list-style: none; font-size: 8.5px; line-height: 1.35; flex: 1; overflow: hidden; }
   .pie { text-align: center; font-size: 8px; border-top: 3px solid #000; padding-top: 4px; }
+  .codigos { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .codigos small { display: block; font-size: 7px; text-align: center; margin-top: 1px; }
+  .cb { flex: 1; } .cb svg { width: 100%; height: auto; display: block; }
+  .qr { width: 0.95in; text-align: center; } .qr svg { width: 0.85in; height: 0.85in; display: block; margin: 0 auto; }
   .barra { padding: 10px; text-align: center; font-family: Arial, sans-serif; }
   .barra button { font: 700 14px Arial; padding: 8px 16px; cursor: pointer; }
 </style></head><body>
@@ -234,18 +268,27 @@
     <span>${p.rastreo ? `Rastreo ${esc(p.transportista || "")}<br><b>${esc(p.rastreo)}</b>` : `Envío<br><b>${p.envio ? "Pagado" : "Gratis"}</b>`}</span>
   </div>
   <ul>${(p.prendas || []).map((x) => `<li>☐ ${x.cantidad} × ${esc(x.nombre)}</li>`).join("")}</ul>
+  <div class="codigos">
+    <div class="cb">${window.ZEVIX_CODIGO128 ? window.ZEVIX_CODIGO128(p.numero || "", { alto: 46, modulo: 1.5 }) : ""}<small>Almacén: escanea este código</small></div>
+    ${enlace ? `<div class="qr"><div id="qr"></div><small>Repartidor:<br>escanea al entregar</small></div>` : ""}
+  </div>
   <div class="pie">Gracias por entrenar con ZEVIX · TRAIN. PUSH. EVOLVE.</div>
 </div>
+${enlace ? `<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script>try{var q=qrcode(0,"M");q.addData(${JSON.stringify(enlace)});q.make();document.getElementById("qr").innerHTML=q.createSvgTag({cellSize:2,margin:0,scalable:true});}catch(e){}</script>` : ""}
 </body></html>`;
   }
-  document.addEventListener("click", (e) => {
+  document.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-etiqueta]");
     if (!b) return;
     const p = pedidos.find((x) => (x.pagoId || x.numero) === b.dataset.etiqueta);
     if (!p) return;
+    // Enlace del repartidor (QR) para la etiqueta
+    let enlace = "";
+    try { enlace = (await llamar("POST", { numero: p.numero }, "?enlace=1")).url; } catch (x) { /* sin QR */ }
     // Vista previa dentro del panel; se imprime solo al tocar "Imprimir"
     $("etiqueta-titulo").textContent = `Etiqueta · ${p.numero || ""}`;
-    $("etiqueta-marco").srcdoc = etiquetaHTML(p);
+    $("etiqueta-marco").srcdoc = etiquetaHTML(p, enlace);
     $("etiqueta-modal").showModal();
     ajustarVistaEtiqueta();
   });
@@ -269,11 +312,9 @@
   function verPestana(p) {
     pestana = p;
     document.querySelectorAll(".adm-tab").forEach((b) => b.classList.toggle("activo", b.dataset.tab === p));
-    $("vista-pedidos").hidden = p !== "pedidos";
-    $("vista-lugares").hidden = p !== "lugares";
-    $("vista-inventario").hidden = p !== "inventario";
-    $("vista-resenas").hidden = p !== "resenas";
-    $("vista-clientes").hidden = p !== "clientes";
+    document.querySelectorAll("[id^='vista-']").forEach((v) => { v.hidden = v.id !== "vista-" + p; });
+    const extra = (window.ZEVIX_ADMIN_PESTANAS || {})[p];
+    if (extra) extra();
     if (p === "clientes") cargarClientes();
     if (p === "lugares") pintarLugares();
     if (p === "inventario") cargarInventario();
@@ -404,7 +445,7 @@
   });
   $("tabs").addEventListener("click", (e) => {
     const b = e.target.closest("[data-tab]");
-    if (b && esAdmin()) verPestana(b.dataset.tab);
+    if (b && !b.hidden) verPestana(b.dataset.tab);
   });
 
   // ---------- Ventas por país y lugar ----------
@@ -515,6 +556,8 @@
   }
   const celda = (id, c, t) => ((inv.productos[id] || {})[c] || {})[t];
   function pintarInventario() {
+    if (inv.modo === "almacenes" && window.ZEVIX_INV_ALMACENES) return window.ZEVIX_INV_ALMACENES(inv);
+    if (!esAdmin()) { $("vista-inventario").innerHTML = '<p class="adm-vacio">El inventario por almacén aún no está activado.</p>'; return; }
     const desde = inv.desde ? new Date(inv.desde).toLocaleString("es-DO") : "";
     $("vista-inventario").innerHTML = `
       <p class="adm-nota">Escribe cuántas unidades tienes <strong>ahora</strong> de cada talla y dale <strong>Guardar inventario</strong>.
@@ -525,6 +568,9 @@
         <button type="button" class="button button-ghost" id="inv-copiar">Copiar lista para el proveedor</button>
         <button type="button" class="button button-lime" id="inv-guardar">Guardar inventario</button>
       </div>
+      <div class="adm-aviso-correo"><b>Nuevo: inventario por almacén.</b> Cada almacén (Orlando, Hazleton, RD) escanea lo que entra y lo que sale, y la web se actualiza sola.
+        Al activarlo, cada prenda empieza en 0 en cada almacén hasta que la escaneen como <b>Entrada</b> (la tienda la mostrará agotada mientras tanto).
+        <button type="button" class="button button-ghost" id="inv-activar-almacenes" style="width:auto;margin-left:8px">Activar inventario por almacén</button></div>
       <form class="adm-inv" id="inv-form">
       ${PRODUCTOS.map((p) => {
         const tiene = Boolean(inv.productos[p.id]);
@@ -586,5 +632,17 @@
     }
   });
 
-  if (clave) entrar();
+  window.ZEVIX_ADMIN = {
+    llamar, avisar, esc, hora, ESTADOS, ALMACENES, sinSesion, guardarClave, entrar,
+    get usuario() { return usuario; }, get pedidos() { return pedidos; }, esAdmin, recargar: () => cargar(),
+    recargarInventario: () => cargarInventario(), etiquetaHTML: (p) => etiquetaHTML(p),
+  };
+  document.addEventListener("click", async (e) => {
+    if (!e.target.closest("#inv-activar-almacenes")) return;
+    if (!confirm("¿Activar el inventario por almacén?\n\nTodas las prendas empiezan en 0 en cada almacén y la tienda las mostrará AGOTADAS hasta que los almacenes las escaneen como Entrada.\n\nHazlo cuando los almacenes estén listos para escanear.")) return;
+    try { inv = await llamar("POST", { modo: "almacenes" }, "?inventario=1"); pintarInventario(); avisar("Inventario por almacén activado"); }
+    catch (x) { avisar(x.message); }
+  });
+  if (location.hash.startsWith("#crear=") && window.ZEVIX_CREAR_CLAVE) window.ZEVIX_CREAR_CLAVE(location.hash.slice(7));
+  else if (clave) entrar();
 })();

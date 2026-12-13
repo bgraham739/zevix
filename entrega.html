@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Entrega ZEVIX</title>
+  <link rel="icon" href="favicon.svg" />
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #0b0b0b; color: #f3f3f3; }
+    main { max-width: 480px; margin: 0 auto; padding: 20px 16px 40px; }
+    h1 { font: 900 26px Arial Black, Arial, sans-serif; letter-spacing: 2px; margin: 0; }
+    h1 span { color: #C6FF00; }
+    .sub { color: #999; font-size: 13px; margin: 4px 0 18px; }
+    .caja { border: 1px solid #2a2a2a; border-radius: 16px; padding: 16px; margin-bottom: 14px; background: #141414; }
+    .caja b { font-size: 18px; } .caja p { margin: 6px 0; line-height: 1.4; }
+    .estado { display: inline-block; background: #C6FF00; color: #000; font-weight: 800; font-size: 12px; padding: 4px 10px; border-radius: 99px; }
+    label { display: block; font-size: 13px; color: #bbb; margin: 10px 0 4px; }
+    input, select, textarea { width: 100%; padding: 13px; border-radius: 12px; border: 1px solid #333; background: #0b0b0b; color: #fff; font-size: 16px; }
+    button { width: 100%; padding: 16px; border: 0; border-radius: 99px; font: 800 15px Arial; letter-spacing: .5px; margin-top: 12px; cursor: pointer; }
+    .lima { background: #C6FF00; color: #000; } .gris { background: #262626; color: #fff; } .rojo { background: #3a1616; color: #ffb3b3; }
+    .msg { margin-top: 12px; font-weight: 700; } .ok { color: #C6FF00; } .mal { color: #ff8a8a; }
+    a { color: #C6FF00; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>ZEVI<span>X</span></h1>
+  <p class="sub">Entrega de paquete · repartidor</p>
+  <div id="contenido"><p>Cargando…</p></div>
+</main>
+<script>
+(function () {
+  const q = new URLSearchParams(location.search);
+  const n = q.get("n") || "", t = q.get("t") || "";
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let rep = ""; try { rep = localStorage.getItem("zevix-repartidor") || ""; } catch (e) { /* nada */ }
+  async function api(datos) {
+    const r = await fetch("api/entrega", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ n, t, ...datos }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "No se pudo conectar. Intenta otra vez.");
+    return j;
+  }
+  function pintar(p, aviso) {
+    const cerrado = p.estado === "entregado" || p.estado === "cancelado";
+    const tel = String(p.telefono || "").replace(/[^\d+]/g, "");
+    $("contenido").innerHTML = `
+      <div class="caja"><span class="estado">${esc(p.texto)}</span>
+        <p><b>${esc(p.numero)}</b> · ${p.piezas} prenda${p.piezas === 1 ? "" : "s"}</p>
+        <p>${esc(p.cliente)}<br>${esc(p.direccion)}</p>
+        ${tel ? `<p><a href="tel:${esc(tel)}">📞 Llamar</a> · <a href="https://wa.me/${esc(tel.replace(/^\+/, ""))}">WhatsApp</a></p>` : ""}</div>
+      ${cerrado ? `<p class="msg ok">Este paquete ya está cerrado. ¡Gracias!</p>` : `
+      <div class="caja">
+        <label>Tu nombre (repartidor)</label><input id="rep" value="${esc(rep)}" placeholder="Nombre y apellido">
+        ${p.estado !== "en_ruta" ? `<button class="gris" id="b-ruta">🚚 Salgo a entregarlo (en ruta)</button>` : ""}
+        <label>Nombre de quien recibe</label><input id="recibio" placeholder="Quién recibió el paquete">
+        <label>Nota (opcional)</label><input id="nota" placeholder="Ej.: lo recibió el conserje">
+        <button class="lima" id="b-entregado">✅ Entregado</button>
+      </div>
+      <div class="caja">
+        <label>¿No se pudo entregar?</label>
+        <select id="tipo"><option value="">Elige qué pasó</option><option value="ausente">Cliente ausente</option><option value="direccion">Dirección incorrecta</option><option value="rechazado">Entrega rechazada</option><option value="devuelto">Paquete devuelto</option><option value="otra">Otra</option></select>
+        <button class="rojo" id="b-incidencia">Reportar problema</button>
+      </div>`}
+      <p class="msg ${aviso && aviso.mal ? "mal" : "ok"}" id="msg">${aviso ? esc(aviso.texto) : ""}</p>`;
+  }
+  async function accion(datos, texto) {
+    const r = $("rep") ? $("rep").value.trim() : "";
+    if (!r) { $("msg").className = "msg mal"; $("msg").textContent = "Escribe tu nombre primero."; return; }
+    try { localStorage.setItem("zevix-repartidor", r); } catch (e) { /* nada */ }
+    rep = r;
+    document.querySelectorAll("button").forEach((b) => (b.disabled = true));
+    try { pintar(await api({ ...datos, repartidor: r }), { texto }); }
+    catch (x) { $("msg").className = "msg mal"; $("msg").textContent = x.message; document.querySelectorAll("button").forEach((b) => (b.disabled = false)); }
+  }
+  document.addEventListener("click", (e) => {
+    if (e.target.id === "b-ruta") accion({ accion: "en_ruta" }, "Listo: el paquete está en ruta. La clienta recibió un aviso.");
+    if (e.target.id === "b-entregado") {
+      const recibio = $("recibio").value.trim();
+      if (!recibio) { $("msg").className = "msg mal"; $("msg").textContent = "Escribe el nombre de quien recibió."; return; }
+      accion({ accion: "entregado", recibio, nota: $("nota").value }, "¡Entregado! Gracias.");
+    }
+    if (e.target.id === "b-incidencia") {
+      const tipo = $("tipo").value;
+      if (!tipo) { $("msg").className = "msg mal"; $("msg").textContent = "Elige qué pasó."; return; }
+      accion({ accion: "incidencia", tipo, nota: $("nota") ? $("nota").value : "" }, "Problema reportado. ZEVIX se comunicará con la clienta.");
+    }
+  });
+  if (!n || !t) { $("contenido").innerHTML = '<p class="msg mal">Este enlace no es válido. Escanea el QR de la etiqueta.</p>'; return; }
+  api({}).then((p) => pintar(p)).catch((x) => { $("contenido").innerHTML = `<p class="msg mal">${esc(x.message)}</p>`; });
+})();
+</script>
+</body>
+</html>
