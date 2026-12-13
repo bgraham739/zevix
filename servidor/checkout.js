@@ -174,8 +174,8 @@ async function crearOrden(body, leer) {
         reference_id: a.numero,
         invoice_id: a.numero,
         custom_id: a.numero,
-        description: `Pedido ${a.numero} — tienda ZEVIX`,
-        soft_descriptor: "ZEVIX",
+        description: `Pedido ${a.numero} — tienda ZEVIX GLOBAL`,
+        soft_descriptor: "ZEVIX GLOBAL",
         amount: {
           currency_code: "USD",
           value: usd(a.total),
@@ -198,7 +198,7 @@ async function crearOrden(body, leer) {
         },
       }],
       application_context: {
-        brand_name: "ZEVIX",
+        brand_name: "ZEVIX GLOBAL",
         shipping_preference: "SET_PROVIDED_ADDRESS", // la dirección es la que el cliente confirmó en la tienda
         user_action: "PAY_NOW",
         locale: a.pedido.idioma === "en" ? "en-US" : "es-US",
