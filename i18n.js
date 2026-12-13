@@ -12,6 +12,21 @@
     en: {
       // Página y navegación
       // Mi cuenta y pago nuevo (dic. 2026)
+      "Mis pedidos": "My orders",
+      "Historial": "History",
+      "Ajustes": "Settings",
+      "Cambiar contraseña": "Change password",
+      "Contraseña actual": "Current password",
+      "Contraseña nueva": "New password",
+      "Repite la contraseña nueva": "Repeat new password",
+      "Seguir comprando": "Keep shopping",
+      "Escribe tu contraseña actual.": "Enter your current password.",
+      "Las contraseñas nuevas no coinciden.": "The new passwords don’t match.",
+      "Contraseña cambiada.": "Password changed.",
+      "ya puedes seguir comprando": "you can keep shopping",
+      "No tienes pedidos en camino. Mira tus compras anteriores en Historial.": "You have no orders on the way. See past purchases in History.",
+      "¿Compraste sin cuenta?": "Bought without an account?",
+      "Consulta tu pedido aquí": "Check your order here",
       "País": "Country",
       "Ciudad": "City",
       "Provincia / estado": "Province / state",

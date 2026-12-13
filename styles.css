@@ -1410,3 +1410,10 @@ section[id] { scroll-margin-top: 90px; }
 .cuenta-registro { display: flex; flex-direction: column; gap: 12px; }
 .cuenta-registro[hidden] { display: none; }
 [data-campos-dir] { display: flex; flex-direction: column; gap: 12px; }
+.cuenta-tabs-3 { grid-template-columns: repeat(3, 1fr); }
+#cuenta-panel [data-seccion][hidden] { display: none; }
+.cuenta-pedido .pedido-pasos { margin: 12px 0 8px; }
+.cuenta-estado.estado-entregado { color: var(--text); }
+.cuenta-estado.estado-cancelado { color: #ff7a7a; }
+.cuenta-pedido .pedido-prueba { display: block; margin-top: 4px; }
+.cuenta-seguir { margin-top: 16px; width: 100%; }

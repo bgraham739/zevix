@@ -712,7 +712,7 @@
     if (box) box.innerHTML = cuentaActual
       ? `${escapar(t("Compras como"))} <strong>${escapar(cuentaActual.nombre || cuentaActual.email)}</strong> · ${escapar(t("PayPal ya tendrá tu correo y nombre."))}`
       : `<button type="button" class="link-btn" data-open-cuenta>${escapar(t("Inicia sesión o crea tu cuenta"))}</button> ${escapar(t("para guardar tus compras y tus datos (opcional)."))}`;
-    document.querySelectorAll("[data-cuenta-nav]").forEach((a) => { a.textContent = t("Mi cuenta"); a.classList.toggle("con-sesion", Boolean(cuentaActual)); });
+    document.querySelectorAll("[data-cuenta-nav]").forEach((a) => { a.textContent = cuentaActual && cuentaActual.nombre ? `${t("Hola")}, ${cuentaActual.nombre.split(" ")[0]}` : t("Mi cuenta"); a.classList.toggle("con-sesion", Boolean(cuentaActual)); });
   }
   // Campos de dirección (país, calle, ciudad, provincia/estado, ZIP) para crear la cuenta y para "Mis datos"
   function camposDireccion(caja) {
@@ -773,6 +773,30 @@
     document.getElementById("cuenta-error").textContent = "";
   }
   const NOMBRE_ESTADO = { pagado: "Pagado", preparando: "Preparando", enviado: "Enviado", entregado: "Entregado", cancelado: "Cancelado" };
+  const EN_CURSO = ["pagado", "preparando", "enviado"];
+  function verSeccionCuenta(sec) {
+    document.querySelectorAll("[data-cuenta-seccion]").forEach((b) => b.classList.toggle("activa", b.dataset.cuentaSeccion === sec));
+    document.querySelectorAll("#cuenta-panel [data-seccion]").forEach((d) => { d.hidden = d.dataset.seccion !== sec; });
+  }
+  // Un pedido con su estado (barra de pasos), rastreo, prendas, envío y "Volver a comprar"
+  function tarjetaPedido(p, abierto) {
+    const actual = PASOS.indexOf(p.estado);
+    const pasos = p.estado === "cancelado"
+      ? `<p class="pedido-cancelado">${escapar(t("Este pedido fue cancelado. Escríbenos si tienes dudas."))}</p>`
+      : `<ol class="pedido-pasos">${PASOS.map((e, i) => `<li class="${i <= actual ? "hecho" : ""}${i === actual ? " actual" : ""}"><span></span>${escapar(t(NOMBRE_PASO[e]))}</li>`).join("")}</ol>`;
+    const enlace = enlaceRastreo(p.transportista, p.rastreo);
+    const rastreo = p.rastreo
+      ? `<div class="pedido-rastreo"><b>${escapar(t("Rastreo:"))}</b> ${escapar(p.transportista || "")} · <code>${escapar(p.rastreo)}</code>${enlace ? ` · <a href="${enlace}" target="_blank" rel="noopener">${escapar(t("Ver dónde va mi paquete →"))}</a>` : ""}</div>`
+      : p.estado === "enviado" ? `<div class="pedido-rastreo">${escapar(t("Tu número de rastreo llegará pronto."))}</div>` : "";
+    return `<details class="cuenta-pedido"${abierto ? " open" : ""}><summary><span><strong>${escapar(p.numero)}</strong> · ${escapar(new Date(p.fecha).toLocaleDateString())}</span>
+      <span class="cuenta-estado estado-${escapar(p.estado)}">${escapar(t(NOMBRE_ESTADO[p.estado] || p.estado))}</span><span>${dinero(p.total)}</span></summary>
+      ${pasos}${rastreo}
+      <ul>${p.prendas.map((x) => `<li>${x.cantidad} × ${escapar(x.nombre)}</li>`).join("")}</ul>
+      <small>${escapar(t("Envío"))}: ${p.envio ? dinero(p.envio) : t("Gratis")} · ${escapar(p.direccion)}</small>
+      ${p.prueba ? `<small class="pedido-prueba">${escapar(t("Pedido de prueba (no se cobró dinero real)."))}</small>` : ""}
+      ${p.items && p.items.length ? `<button type="button" class="link-btn" data-repetir="${escapar(p.numero)}">${escapar(t("Volver a comprar"))}</button>` : ""}</details>`;
+  }
+  let pedidosCuenta = [];
   function pintarPanelCuenta(pedidos) {
     const c = cuentaActual;
     document.getElementById("cuenta-acceso").hidden = true;
@@ -782,24 +806,23 @@
     f.nombre.value = c.nombre || "";
     f.telefono.value = c.telefono || "";
     ponerDireccion(f, c.dir);
-    const lista = document.getElementById("cuenta-pedidos");
     if (!pedidos) return;
-    lista.innerHTML = pedidos.length ? pedidos.map((p) => {
-      const enlace = enlaceRastreo(p.transportista, p.rastreo);
-      const rastreo = p.rastreo ? `<br><small>${escapar(p.transportista || "")} ${enlace ? `<a href="${enlace}" target="_blank" rel="noopener">${escapar(p.rastreo)}</a>` : escapar(p.rastreo)}</small>` : "";
-      return `<details class="cuenta-pedido"><summary><span><strong>${escapar(p.numero)}</strong> · ${escapar(new Date(p.fecha).toLocaleDateString())}</span>
-        <span class="cuenta-estado">${escapar(t(NOMBRE_ESTADO[p.estado] || p.estado))}</span><span>${dinero(p.total)}</span></summary>
-        <ul>${p.prendas.map((x) => `<li>${x.cantidad} × ${escapar(x.nombre)}</li>`).join("")}</ul>
-        <small>${escapar(t("Envío"))}: ${p.envio ? dinero(p.envio) : t("Gratis")} · ${escapar(p.direccion)}</small>${rastreo}
-        ${p.items && p.items.length ? `<button type="button" class="link-btn" data-repetir="${escapar(p.numero)}">${escapar(t("Volver a comprar"))}</button>` : ""}</details>`;
-    }).join("") : `<p class="cart-note">${escapar(t("Todavía no tienes compras con esta cuenta."))}</p>`;
-    lista.querySelectorAll("[data-repetir]").forEach((b) => b.addEventListener("click", () => {
-      const p = pedidos.find((x) => x.numero === b.dataset.repetir);
-      p.items.forEach((i) => seleccion.push({ id: i.id, color: i.color, talla: i.talla, cantidad: i.cant }));
-      guardar(); pintarSeleccion();
-      document.getElementById("cuenta-modal").close();
-      abrir();
-    }));
+    pedidosCuenta = pedidos;
+    const activos = pedidos.filter((p) => EN_CURSO.includes(p.estado));
+    document.getElementById("cuenta-pedidos-activos").innerHTML = activos.length
+      ? activos.map((p, i) => tarjetaPedido(p, i === 0)).join("")
+      : `<p class="cart-note">${escapar(t(pedidos.length ? "No tienes pedidos en camino. Mira tus compras anteriores en Historial." : "Todavía no tienes compras con esta cuenta."))}</p>`;
+    document.getElementById("cuenta-pedidos").innerHTML = pedidos.length
+      ? pedidos.map((p) => tarjetaPedido(p, false)).join("")
+      : `<p class="cart-note">${escapar(t("Todavía no tienes compras con esta cuenta."))}</p>`;
+  }
+  function repetirPedido(numero) {
+    const p = pedidosCuenta.find((x) => x.numero === numero);
+    if (!p) return;
+    p.items.forEach((i) => seleccion.push({ id: i.id, color: i.color, talla: i.talla, cantidad: i.cant }));
+    guardar(); pintarSeleccion();
+    document.getElementById("cuenta-modal").close();
+    abrir();
   }
   async function refrescarCuenta() {
     if (!sesion()) { cuentaActual = null; pintarAvisoCuenta(); return null; }
@@ -816,7 +839,7 @@
     if (!modal.open) modal.showModal();
     if (sesion()) {
       const j = await refrescarCuenta();
-      if (j) return pintarPanelCuenta(j.pedidos);
+      if (j) { verSeccionCuenta("pedidos"); return pintarPanelCuenta(j.pedidos); }
     }
     document.getElementById("cuenta-acceso").hidden = false;
     document.getElementById("cuenta-panel").hidden = true;
@@ -844,7 +867,9 @@
       cuentaActual = j.cuenta;
       f.reset();
       pintarAvisoCuenta();
-      await abrirCuenta();
+      // Al entrar vuelve a la tienda; la cuenta queda en "Mi cuenta"
+      document.getElementById("cuenta-modal").close();
+      avisar(`${t("Hola")}, ${(cuentaActual.nombre || "").split(" ")[0] || cuentaActual.email} · ${t("ya puedes seguir comprando")}`);
     } catch (x) { err.textContent = x.message; }
     btn.disabled = false;
   }
@@ -861,10 +886,24 @@
       msg.textContent = t("Datos guardados.");
     } catch (x) { msg.textContent = x.message; }
   }
+  async function cambiarClave(e) {
+    e.preventDefault();
+    const f = e.target, msg = document.getElementById("cuenta-clave-msg");
+    msg.textContent = "";
+    if (!f.actual.value) { f.actual.focus(); msg.textContent = t("Escribe tu contraseña actual."); return; }
+    if (f.nueva.value.length < 8) { f.nueva.focus(); msg.textContent = t("La contraseña debe tener al menos 8 caracteres."); return; }
+    if (f.nueva.value !== f.repite.value) { f.repite.focus(); msg.textContent = t("Las contraseñas nuevas no coinciden."); return; }
+    try {
+      await llamarCuenta({ accion: "guardar", claveActual: f.actual.value, claveNueva: f.nueva.value });
+      f.reset();
+      msg.textContent = t("Contraseña cambiada.");
+    } catch (x) { msg.textContent = x.message; }
+  }
   function iniciarCuenta() {
     document.querySelectorAll("[data-campos-dir]").forEach(camposDireccion);
     document.getElementById("cuenta-form").addEventListener("submit", enviarCuenta);
     document.getElementById("cuenta-datos").addEventListener("submit", guardarDatosCuenta);
+    document.getElementById("cuenta-clave").addEventListener("submit", cambiarClave);
     document.getElementById("cuenta-salir").addEventListener("click", async () => {
       await llamarCuenta({ accion: "salir" }).catch(() => {});
       ponerSesion(""); cuentaActual = null; pintarAvisoCuenta();
@@ -875,6 +914,10 @@
       if (e.target.closest("[data-close-cuenta]")) document.getElementById("cuenta-modal").close();
       const tab = e.target.closest("[data-cuenta-tab]");
       if (tab) cambiarModoCuenta(tab.dataset.cuentaTab);
+      const sec = e.target.closest("[data-cuenta-seccion]");
+      if (sec) verSeccionCuenta(sec.dataset.cuentaSeccion);
+      const rep = e.target.closest("[data-repetir]");
+      if (rep) repetirPedido(rep.dataset.repetir);
     });
     if (location.hash === "#mi-cuenta") abrirCuenta();
     refrescarCuenta();
