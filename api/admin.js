@@ -4,7 +4,7 @@ const { permitirOrigen, cuerpo } = require("../servidor/cors");
 const { inventario, guardarInventario } = require("../servidor/inventario");
 const { todasLasResenas, moderarResena } = require("../servidor/resenas");
 const { listarClientes, soporte } = require("../servidor/cuentas");
-const { configurado } = require("../servidor/correo");
+const { configurado, correosDePrueba } = require("../servidor/correo");
 
 module.exports = async (req, res) => {
   permitirOrigen(req, res);
@@ -27,6 +27,11 @@ module.exports = async (req, res) => {
       if (usuario.id !== "admin") return res.status(403).json({ error: "Solo el administrador revisa las reseñas." });
       if (req.method === "GET") return res.status(200).json({ resenas: await todasLasResenas() });
       if (req.method === "POST") { const b = cuerpo(req); return res.status(200).json(await moderarResena(b.pagoId, b.id, b.estado)); }
+    }
+    // Correos de prueba al correo de avisos: solo el administrador
+    if (String(req.url || "").includes("prueba-correo") && req.method === "POST") {
+      if (usuario.id !== "admin") return res.status(403).json({ error: "Solo el administrador." });
+      return res.status(200).json(await correosDePrueba());
     }
     // Clientes / soporte de cuentas: solo el administrador
     if (String(req.url || "").includes("clientes")) {

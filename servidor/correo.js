@@ -102,14 +102,13 @@ function correoConfirmacion(p) {
 function correoAvisoMarca(p) {
   const para = process.env.CORREO_AVISOS;
   if (!para) return Promise.resolve({ enviado: false });
-  return enviar({
-    para,
-    asunto: `🛒 Pedido nuevo ${p.numero} — ${dinero(p.total)}`,
-    html: plantilla(`Pedido nuevo ${p.numero}`, `
+  return enviar({ para, asunto: `🛒 Pedido nuevo ${p.numero} — ${dinero(p.total)}`, html: htmlAviso(p) });
+}
+function htmlAviso(p) {
+  return plantilla(`Pedido nuevo ${p.numero}`, `
       <p style="font-size:14px">${esc((p.cliente || {}).nombre)} · ${esc((p.cliente || {}).email)} ${(p.cliente || {}).telefono ? `· ${esc(p.cliente.telefono)}` : ""}</p>
       ${tablaPedido(p)}${datosEnvio(p)}${p.prueba ? '<p style="color:#b00">Pedido de PRUEBA (sin dinero real).</p>' : ""}
-      ${boton("Abrir el panel de pedidos", `${TIENDA}/admin`)}`),
-  });
+      ${boton("Abrir el panel de pedidos", `${TIENDA}/admin`)}`);
 }
 function correoEnviado(p) {
   const url = enlaceRastreo(p.transportista, p.rastreo);
@@ -165,7 +164,31 @@ const correoClaveCambiada = (email) => enviar({
     <p style="font-size:14px;line-height:1.55">La contraseña de tu cuenta ZEVIX se cambió. Si no fuiste tú, responde este correo o escríbenos por WhatsApp enseguida.</p>`),
 });
 
+// Muestras de todos los correos al correo de avisos de la marca (botón del panel admin)
+async function correosDePrueba() {
+  const para = String(process.env.CORREO_AVISOS || "").trim();
+  if (!para) throw new Error("Falta la variable CORREO_AVISOS en Vercel.");
+  if (!String(process.env.RESEND_API_KEY || "").trim()) throw new Error("Los correos aún no están activados (RESEND_API_KEY).");
+  const p = {
+    numero: "ZX-PRUEBA-01", fecha: new Date().toISOString(), cliente: { nombre: "Clienta de Prueba", email: para, telefono: "809-000-0000" },
+    dir: { pais: "DO" }, direccion: "Calle Ejemplo #10, Santo Domingo, Distrito Nacional, DO",
+    prendas: [{ cantidad: 2, nombre: "Performance Socks — Beige, 39–42", total: 9.98 }, { cantidad: 1, nombre: "Flex Cutout Set — Negro, M", total: 54.99 }],
+    envio: 0, total: 64.97, transportista: "USPS", rastreo: "9400100000000000000000", prueba: true,
+  };
+  const envios = [
+    ["Confirmación de pedido", correoConfirmacion(p)],
+    ["Aviso de pedido nuevo", enviar({ para, asunto: `🛒 Pedido nuevo ${p.numero} — US$ ${p.total.toFixed(2)}`, html: htmlAviso(p) })],
+    ["Pedido en camino", correoEnviado(p)],
+    ["Pedido entregado", correoEntregado(p)],
+    ["Código de contraseña", correoCodigo(para, "482913")],
+    ["Bienvenida", correoBienvenida({ email: para, nombre: "Clienta de Prueba" })],
+  ];
+  const res = [];
+  for (const [nombre, prom] of envios) { const r = await prom; res.push({ nombre, enviado: r.enviado, motivo: r.motivo || "" }); }
+  return { para, resultados: res };
+}
+
 module.exports = {
   enviar, correoConfirmacion, correoAvisoMarca, correoEnviado, correoEntregado, correoCancelado,
-  correoBienvenida, correoCodigo, correoClaveCambiada, configurado: () => Boolean(String(process.env.RESEND_API_KEY || "").trim()),
+  correoBienvenida, correoCodigo, correoClaveCambiada, correosDePrueba, configurado: () => Boolean(String(process.env.RESEND_API_KEY || "").trim()),
 };

@@ -343,6 +343,7 @@
       return tel ? `https://wa.me/${tel.length === 10 ? "1" + tel : tel}?text=${encodeURIComponent(`Hola ${c.nombre.split(" ")[0]}, te escribimos de ZEVIX.`)}` : "";
     };
     $("vista-clientes").innerHTML = `
+      ${correoActivo ? `<p class="adm-nota">✅ Correos activos. <button class="button button-ghost" type="button" id="prueba-correo" style="width:auto;padding:8px 14px;font-size:.66rem">Enviarme correos de prueba</button></p>` : ""}
       ${correoActivo ? "" : `<div class="adm-aviso-correo">⚠️ Los correos automáticos aún <b>no están activados</b>. Mientras tanto usa <b>«Código por WhatsApp»</b>: te muestra un código y se lo dictas a la clienta.</div>`}
       <p class="adm-nota">Cuentas creadas en la tienda: <b>${clientes.length}</b>. Si una clienta olvidó su contraseña, ella misma puede tocar <b>«¿Olvidaste tu contraseña?»</b> en Mi cuenta.
         Si no le llega el correo, aquí puedes ayudarla.</p>
@@ -371,6 +372,16 @@
     pintarClientes(); const i = $("cli-buscar"); i.focus(); i.setSelectionRange(pos, pos);
   });
   $("vista-clientes").addEventListener("click", async (e) => {
+    if (e.target.id === "prueba-correo") {
+      e.target.disabled = true;
+      try {
+        const r = await llamar("POST", {}, "?prueba-correo=1");
+        const ok = r.resultados.filter((x) => x.enviado).length;
+        avisar(`${ok} de ${r.resultados.length} correos enviados a ${r.para}`);
+      } catch (x) { avisar(x.message); }
+      e.target.disabled = false;
+      return;
+    }
     const b = e.target.closest("[data-sop]");
     if (!b) return;
     if (b.dataset.sop === "cerrarSesiones" && !confirm("¿Cerrar la sesión de esta clienta en todos sus dispositivos?")) return;
