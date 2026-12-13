@@ -1417,3 +1417,14 @@ section[id] { scroll-margin-top: 90px; }
 .cuenta-estado.estado-cancelado { color: #ff7a7a; }
 .cuenta-pedido .pedido-prueba { display: block; margin-top: 4px; }
 .cuenta-seguir { margin-top: 16px; width: 100%; }
+
+/* Usuario arriba a la derecha (junto a "Mi selección") */
+.cuenta-toggle {
+  display: inline-flex; align-items: center; gap: 8px; margin-right: 12px; padding: 10px 16px; border-radius: 999px;
+  border: 1px solid var(--line); background: none; color: var(--text); cursor: pointer; white-space: nowrap;
+  font: 700 0.68rem "Montserrat", sans-serif; letter-spacing: 0.12em; text-transform: uppercase;
+}
+.cuenta-toggle::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; box-sizing: border-box; }
+.cuenta-toggle:hover { border-color: var(--lime); color: var(--lime); }
+.cuenta-toggle.con-sesion { border-color: var(--lime); color: var(--lime); }
+@media (max-width: 740px) { .cuenta-toggle { margin-right: 0; } }
