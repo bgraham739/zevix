@@ -1,7 +1,7 @@
 // ZEVIX — correos de la tienda (confirmación de pedido, aviso a la marca, envío, entrega, cuentas y recuperar contraseña).
 // Se envían con Resend (resend.com). Variables en Vercel:
 //   RESEND_API_KEY   → la llave de Resend (secreta)
-//   CORREO_DESDE     → remitente, ej.: "ZEVIX GLOBAL <pedidos@zevixglobal.com>" (el dominio debe estar verificado en Resend)
+//   CORREO_DESDE     → remitente, ej.: "ZEVIX Performance Wear <pedidos@zevixglobal.com>" (el dominio debe estar verificado en Resend)
 //   CORREO_AVISOS    → correo de la marca que recibe el aviso de cada pedido nuevo
 //   CORREO_RESPUESTA → (opcional) a dónde llegan las respuestas de las clientas
 // Sin RESEND_API_KEY no se envía nada (en la computadora se guardan en correos_local/ para verlos).
@@ -30,7 +30,7 @@ async function enviar({ para, asunto, html }) {
       method: "POST",
       headers: { Authorization: `Bearer ${llave}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: process.env.CORREO_DESDE || "ZEVIX GLOBAL <pedidos@zevixglobal.com>",
+        from: process.env.CORREO_DESDE || "ZEVIX Performance Wear <pedidos@zevixglobal.com>",
         to: [para],
         subject: asunto,
         html,
@@ -59,7 +59,7 @@ function plantilla(titulo, cuerpo) {
   ${cuerpo}
 </td></tr>
 <tr><td style="padding:16px 26px;background:#fafafa;font-size:12px;color:#777;border-top:1px solid #eee">
-  ZEVIX GLOBAL · <a href="${TIENDA}" style="color:#5a6b00">zevixglobal.com</a> · Instagram @zevixpw<br>
+  ZEVIX Performance Wear · <a href="${TIENDA}" style="color:#5a6b00">zevixglobal.com</a> · Instagram @zevixpw<br>
   ¿Dudas con tu pedido? Responde este correo o escríbenos por WhatsApp.
 </td></tr></table></td></tr></table></body></html>`;
 }

@@ -225,8 +225,8 @@ async function crearOrden(body, leer, token) {
         reference_id: a.numero,
         invoice_id: a.numero,
         custom_id: a.numero,
-        description: `Pedido ${a.numero} — tienda ZEVIX GLOBAL`,
-        soft_descriptor: "ZEVIX GLOBAL",
+        description: `Pedido ${a.numero} — ZEVIX Performance Wear`,
+        soft_descriptor: "ZEVIX PERFORMANCE WEAR",
         amount: montoPayPal(a),
         items: a.lineas.map((l) => ({
           name: `${l.p.nombre} — ${l.color}, ${l.talla}`.slice(0, 127),
@@ -245,7 +245,7 @@ async function crearOrden(body, leer, token) {
         } } : {}),
       }],
       application_context: {
-        brand_name: "ZEVIX GLOBAL",
+        brand_name: "ZEVIX PERFORMANCE WEAR",
         shipping_preference: "GET_FROM_FILE", // la clienta elige o escribe su dirección en PayPal
         user_action: "PAY_NOW",
         locale: a.pedido.idioma === "en" ? "en-US" : "es-US",
