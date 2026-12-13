@@ -192,7 +192,22 @@ function configPublica(leer) {
 }
 
 // PASO 1: crear la orden
+// Datos de la cuenta que PayPal muestra ya escritos (correo, nombre, teléfono y dirección para la tarjeta)
+function datosPayer(cuenta, nombre) {
+  const d = cuenta.dir || {};
+  const tel = String(cuenta.telefono || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+  return {
+    email_address: cuenta.email,
+    ...(nombre[0] ? { name: { given_name: nombre[0], surname: nombre.slice(1).join(" ") || nombre[0] } } : {}),
+    ...(tel.length >= 7 && tel.length <= 14 ? { phone: { phone_type: "MOBILE", phone_number: { national_number: tel } } } : {}),
+    ...(d.linea1 ? { address: Object.fromEntries(Object.entries({
+      address_line_1: d.linea1, address_line_2: d.linea2, admin_area_2: d.ciudad, admin_area_1: d.estado, postal_code: d.postal, country_code: d.pais,
+    }).filter(([, v]) => v)) } : {}),
+  };
+}
+
 async function crearOrden(body, leer, token) {
+  let precargado = false;
   const cfg = configPayPal(leer);
   const cuenta = token ? await require("./cuentas").cuentaDeToken(token) : null;
   // Con cuenta: el envío inicial sale de su dirección guardada
@@ -236,9 +251,10 @@ async function crearOrden(body, leer, token) {
         locale: a.pedido.idioma === "en" ? "en-US" : "es-US",
       },
       // Con cuenta ZEVIX: PayPal ya trae su correo y nombre escritos
-      ...(cuenta ? { payer: { email_address: cuenta.email, ...(nombre[0] ? { name: { given_name: nombre[0], surname: nombre.slice(1).join(" ") || nombre[0] } } : {}) } } : {}),
+      ...(cuenta ? { payer: datosPayer(cuenta, nombre) } : {}),
     };
     let orden;
+    precargado = Boolean(cuenta);
     try {
       orden = await paypal(cfg, "POST", "/v2/checkout/orders", cuerpoOrden, a.numero);
     } catch (e) {
@@ -246,13 +262,14 @@ async function crearOrden(body, leer, token) {
       if (!cuerpoOrden.payer) throw e;
       delete cuerpoOrden.payer;
       delete cuerpoOrden.purchase_units[0].shipping;
+      precargado = false;
       orden = await paypal(cfg, "POST", "/v2/checkout/orders", cuerpoOrden, a.numero + "-b");
     }
     ordenId = orden.id;
   }
   // Se guarda el borrador para comprobar el monto al cobrar (24 h)
   await db.guardar(`borrador:${ordenId}`, { ...a.pedido, subtotal: a.subtotal }, 86400);
-  return { id: ordenId, numero: a.numero };
+  return { id: ordenId, numero: a.numero, precargado };
 }
 
 // Cuando la clienta elige o cambia su dirección dentro de PayPal: recalcula el envío y el total
