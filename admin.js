@@ -44,6 +44,12 @@
 
   // Historial del pedido: cada escaneo o cambio con fecha, hora y quién lo hizo (hora de Santo Domingo)
   const hora = (f) => new Date(f).toLocaleString("es-DO", { timeZone: "America/Santo_Domingo", dateStyle: "short", timeStyle: "short" });
+  const MOTIVOS_CAMBIO = { talla: "Cambio de talla", color: "Cambio de color", defecto: "Prenda con defecto", error: "Recibió algo distinto", devolucion: "Devolución (reembolso)", otro: "Otro motivo" };
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-cambio-ok]");
+    if (!b || !confirm("¿Marcar esta solicitud de cambio como resuelta?")) return;
+    try { await llamar("POST", { pagoId: b.dataset.cambioOk, cambioResuelto: true }); avisar("Solicitud resuelta"); cargar(); } catch (x) { avisar(x.message); }
+  });
   function lineaTiempo(p) {
     const ev = p.eventos && p.eventos.length ? p.eventos : [{ estado: "pagado", fecha: p.fecha, por: "PayPal" }];
     return `<details class="adm-linea"><summary>Historial (${ev.length})</summary><ol>${ev.map((e) => `<li class="ev-${esc(e.estado)}">
@@ -62,6 +68,10 @@
           <p><strong>${esc(p.cliente.nombre)}</strong> · ${esc(p.cliente.email)} · ${esc(p.cliente.telefono)}</p>
           <p>${esc(p.direccion)} ${p.direccion ? `<button type="button" class="adm-copiar" data-copiar="${esc(`${p.cliente.nombre}\n${p.direccion}`)}">Copiar dirección</button>` : ""}</p>
           ${p.numero && window.ZEVIX_CODIGO128 ? `<div class="adm-codigo">${window.ZEVIX_CODIGO128(p.numero, { alto: 42, modulo: 1.6 })}</div>` : ""}
+          ${(p.cambios || []).slice(-1).map((c) => `<div class="adm-cambio${c.estado === "pendiente" ? " abierto" : ""}">
+            <b>🔁 Solicitud de ${esc(c.quiere || "cambio").toLowerCase()} · ${esc(MOTIVOS_CAMBIO[c.motivo] || c.motivo)}</b> · ${hora(c.fecha)}<br>
+            ${(c.prendas || []).map(esc).join(" · ")}${c.detalle ? `<br><small>Nota: ${esc(c.detalle)}</small>` : ""}<br>
+            ${c.estado === "pendiente" ? `<button type="button" class="adm-copiar" data-cambio-ok="${esc(p.pagoId)}">Marcar como resuelto</button>` : `<small>✓ Resuelto ${c.resuelto ? hora(c.resuelto) : ""} ${c.por ? "· " + esc(c.por) : ""}</small>`}</div>`).join("")}
           ${lineaTiempo(p)}
         </div>
         <form class="adm-form">
@@ -94,6 +104,7 @@
     almacen: { nombre: "En almacén", ver: (p) => p.estado === "almacen" },
     camino: { nombre: "En camino", ver: (p) => ["transportista", "enviado", "en_ruta"].includes(p.estado) },
     incidencias: { nombre: "Incidencias", ver: (p) => p.estado === "incidencia" },
+    cambios: { nombre: "Cambios pedidos", ver: (p) => (p.cambios || []).some((x) => x.estado === "pendiente") },
     entregados: { nombre: "Entregados", ver: (p) => p.estado === "entregado" },
     cancelados: { nombre: "Cancelados", ver: (p) => p.estado === "cancelado" },
   };
@@ -410,10 +421,10 @@ ${enlace ? `<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrc
     } catch (x) { avisar(x.message); b.disabled = false; }
   });
   // ---------- Clientes y soporte de cuentas (solo administrador) ----------
-  let clientes = [], correoActivo = false, buscaCli = "", codigos = {};
+  let clientes = [], correoActivo = false, buscaCli = "", codigos = {}, usoCorreo = null;
   async function cargarClientes() {
     $("vista-clientes").innerHTML = '<p class="adm-vacio">Cargando clientes…</p>';
-    try { const r = await llamar("GET", null, "?clientes=1"); clientes = r.clientes || []; correoActivo = r.correoActivo; pintarClientes(); }
+    try { const r = await llamar("GET", null, "?clientes=1"); clientes = r.clientes || []; correoActivo = r.correoActivo; usoCorreo = r.uso; pintarClientes(); }
     catch (e) { $("vista-clientes").innerHTML = `<p class="adm-vacio">${esc(e.message)}</p>`; }
   }
   let cliDesde = "", cliHasta = "", cliRapido = "todo";
@@ -437,6 +448,8 @@ ${enlace ? `<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrc
       return tel ? `https://wa.me/${tel.length === 10 ? "1" + tel : tel}?text=${encodeURIComponent(`Hola ${c.nombre.split(" ")[0]}, te escribimos de ZEVIX.`)}` : "";
     };
     $("vista-clientes").innerHTML = `
+      ${correoActivo && usoCorreo ? `<p class="adm-nota">📬 Correos este mes: <b>${usoCorreo.mes}</b> de ${usoCorreo.limiteMes} · hoy: ${usoCorreo.dia} de 100.
+        ${usoCorreo.mes >= usoCorreo.frenoMes ? " <b>Límite cerca: solo salen códigos, confirmaciones de compra e invitaciones.</b>" : ""}</p>` : ""}
       ${correoActivo ? `<p class="adm-nota">✅ Correos activos. <button class="button button-ghost" type="button" id="prueba-correo" style="width:auto;padding:8px 14px;font-size:.66rem">Enviarme correos de prueba</button></p>` : ""}
       ${correoActivo ? "" : `<div class="adm-aviso-correo">⚠️ Los correos automáticos aún <b>no están activados</b>. Mientras tanto usa <b>«Código por WhatsApp»</b>: te muestra un código y se lo dictas a la clienta.</div>`}
       <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:end;margin:0 0 12px">

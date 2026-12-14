@@ -75,6 +75,7 @@ async function enviarEnlace(a, motivo) {
   const zona = a.rol === "admin" ? "Tendrás acceso completo al panel: pedidos, ventas, inventario, reseñas, clientes y usuarios."
     : `Verás solo los pedidos, ventas e inventario de tu zona: <b>${ROLES[a.rol]}</b>${a.rol === "rd" ? "" : ` (estados: ${territorio(a.rol).join(", ")})`}.`;
   const r = await enviar({
+    esencial: true,
     para: a.email,
     asunto: nuevo ? "Tu acceso al panel de ZEVIX" : "Crea una contraseña nueva para el panel de ZEVIX",
     html: plantillaPublica(nuevo ? `Hola${a.nombre ? " " + a.nombre.split(" ")[0] : ""}, bienvenido al equipo ZEVIX` : "Contraseña nueva para el panel", `

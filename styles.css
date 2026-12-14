@@ -1450,3 +1450,17 @@ section[id] { scroll-margin-top: 90px; }
 .buscar-item strong { display: block; font-size: .8rem; margin: 8px 10px 2px; }
 .buscar-item span { display: block; font-size: .78rem; color: var(--lime); margin: 0 10px; }
 @media (max-width: 740px) { .buscar-toggle { margin-right: 0; } }
+
+/* Solicitar cambio (Mi cuenta) */
+.cambio-form { display: grid; gap: 8px; margin-top: 10px; padding: 12px; border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 14px; }
+.cambio-form[hidden], #cuenta-verificar[hidden] { display: none; }
+.cambio-check { display: flex; gap: 8px; align-items: center; font-size: .86rem; }
+.cambio-ok { color: var(--lime); }
+
+/* Factura (Mi cuenta / Mi pedido) */
+.factura-modal { width: min(780px, 96vw); height: min(92vh, 1000px); padding: 0; border: 0; border-radius: 18px; background: #f4f4f2; overflow: hidden; }
+.factura-modal::backdrop { background: rgba(0,0,0,.7); }
+.factura-modal[open] { display: flex; flex-direction: column; }
+.factura-barra { display: flex; gap: 8px; justify-content: center; padding: 10px; background: #0b0b0b; }
+.factura-barra .button { width: auto; }
+.factura-modal iframe { flex: 1; width: 100%; border: 0; background: #f4f4f2; }

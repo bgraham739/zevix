@@ -76,7 +76,7 @@
     catch (x) { $("msg").className = "msg mal"; $("msg").textContent = x.message; document.querySelectorAll("button").forEach((b) => (b.disabled = false)); }
   }
   document.addEventListener("click", (e) => {
-    if (e.target.id === "b-ruta") accion({ accion: "en_ruta" }, "Listo: el paquete está en ruta. La clienta recibió un aviso.");
+    if (e.target.id === "b-ruta") accion({ accion: "en_ruta" }, "Listo: el paquete está en ruta.");
     if (e.target.id === "b-entregado") {
       const recibio = $("recibio").value.trim();
       if (!recibio) { $("msg").className = "msg mal"; $("msg").textContent = "Escribe el nombre de quien recibió."; return; }

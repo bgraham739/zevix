@@ -29,12 +29,16 @@
       return [];
     }
   }
+  let esperaCarrito = null;
   function guardar() {
     try {
       localStorage.setItem(CLAVE, JSON.stringify(seleccion));
     } catch (e) {
       /* sin almacenamiento: la selección dura mientras la página esté abierta */
     }
+    // Con cuenta: la selección se guarda también en el servidor (correo de "dejaste esto en tu selección")
+    clearTimeout(esperaCarrito);
+    esperaCarrito = setTimeout(() => { if (typeof sincronizarCarrito === "function") sincronizarCarrito(); }, 2000);
   }
   let seleccion = leer();
 
@@ -700,6 +704,23 @@
   }
   let cuentaActual = null;
   let modoCuenta = "entrar";
+  let registroPendiente = "";
+  function sincronizarCarrito() {
+    if (!sesion()) return;
+    fetch(apiBase() + "cuenta", { method: "POST", headers: encabezados(), keepalive: true,
+      body: JSON.stringify({ accion: "carrito", items: seleccion.map((i) => ({ id: i.id, color: i.color, talla: i.talla, cantidad: i.cantidad })) }) }).catch(() => {});
+  }
+  function verVerificar(email) {
+    registroPendiente = email || "";
+    const f = document.getElementById("cuenta-form");
+    document.getElementById("cuenta-verificar").hidden = !email;
+    ["cuenta-campo-nombre", "cuenta-registro"].forEach((id) => { document.getElementById(id).hidden = Boolean(email) || modoCuenta !== "registrar"; });
+    f.email.closest("label").hidden = Boolean(email);
+    f.clave.closest("label").hidden = Boolean(email);
+    document.querySelector(".cuenta-tabs").hidden = Boolean(email);
+    document.getElementById("cuenta-btn").textContent = t(email ? "Confirmar y crear mi cuenta" : "Crear mi cuenta");
+    if (email) { document.getElementById("cuenta-verificar-texto").textContent = `${t("Te enviamos un código de 6 números a")} ${email}. ${t("Escríbelo aquí para crear tu cuenta (revisa también spam).")}`; f.codigo.value = ""; f.codigo.focus(); }
+  }
   async function llamarCuenta(cuerpo) {
     const r = await fetch(apiBase() + "cuenta", { method: "POST", headers: encabezados(), body: JSON.stringify(cuerpo) });
     const j = await r.json().catch(() => ({}));
@@ -833,6 +854,7 @@
   }
   // Un pedido con su estado (barra de pasos), rastreo, prendas, envío y "Volver a comprar"
   function tarjetaPedido(p, abierto) {
+    pedidosFactura[p.numero] = p;
     p = { ...p, estado: p.estadoCliente || p.estado };
     const pasos = p.estado === "cancelado"
       ? `<p class="pedido-cancelado">${escapar(t("Este pedido fue cancelado. Escríbenos si tienes dudas."))}</p>`
@@ -847,8 +869,112 @@
       <ul>${p.prendas.map((x) => `<li>${x.cantidad} × ${escapar(x.nombre)}</li>`).join("")}</ul>
       <small>${escapar(t("Envío"))}: ${p.envio ? dinero(p.envio) : t("Gratis")} · ${escapar(p.direccion)}</small>
       ${p.prueba ? `<small class="pedido-prueba">${escapar(t("Pedido de prueba (no se cobró dinero real)."))}</small>` : ""}
-      ${p.items && p.items.length ? `<button type="button" class="link-btn" data-repetir="${escapar(p.numero)}">${escapar(t("Volver a comprar"))}</button>` : ""}</details>`;
+      <button type="button" class="link-btn" data-factura="${escapar(p.numero)}">${escapar(t("Ver factura"))}</button>
+      ${p.items && p.items.length ? `<button type="button" class="link-btn" data-repetir="${escapar(p.numero)}">${escapar(t("Volver a comprar"))}</button>` : ""}
+      ${bloqueCambio(p)}</details>`;
   }
+  // ---------- Factura / recibo de compra (se abre lista para imprimir o guardar en PDF) ----------
+  const pedidosFactura = {};
+  function verFactura(numero) {
+    const p = pedidosFactura[numero];
+    if (!p) return;
+    const fecha = new Date(p.fecha).toLocaleDateString("es-DO", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Santo_Domingo" });
+    const subtotal = (p.prendas || []).reduce((s, x) => s + (x.total || 0), 0);
+    const c = p.cliente || {};
+    const fila = (a, b, cls = "") => `<tr class="${cls}"><td>${a}</td><td class="n">${b}</td></tr>`;
+    const html = (`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Factura ${escapar(p.numero)} · ZEVIX</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *{box-sizing:border-box} body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:0;background:#f4f4f2}
+  .hoja{max-width:720px;margin:24px auto;background:#fff;padding:36px 40px;border-radius:8px}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #000;padding-bottom:14px}
+  .logo{font:900 30px "Arial Black",Arial;letter-spacing:3px}.logo span{color:#8fb800}.logo small{display:block;font:700 9px Arial;letter-spacing:3px;margin-top:4px}
+  .doc{text-align:right;font-size:13px}.doc b{display:block;font-size:20px;letter-spacing:1px}
+  .dos{display:flex;gap:30px;margin:22px 0;font-size:13px;line-height:1.5}.dos div{flex:1}.dos h4{margin:0 0 4px;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#666}
+  table{width:100%;border-collapse:collapse;font-size:14px} th{text-align:left;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#666;border-bottom:1px solid #ddd;padding:8px 0}
+  td{padding:9px 0;border-bottom:1px solid #eee}.n{text-align:right;white-space:nowrap}
+  .tot td{border:0;padding:5px 0}.gran td{font-weight:800;font-size:17px;border-top:2px solid #000;padding-top:10px}
+  .cb{margin-top:24px;text-align:center}.cb svg{max-width:260px;height:auto}
+  .pie{margin-top:18px;font-size:11px;color:#777;line-height:1.5;text-align:center}
+  .barra{text-align:center;margin:16px}.barra button{font:700 14px Arial;padding:11px 22px;border-radius:99px;border:0;background:#C6FF00;cursor:pointer}
+  @media print{body{background:#fff}.hoja{margin:0;padding:10px;border-radius:0}.barra{display:none}}
+</style></head><body>
+<div class="hoja">
+  <div class="top"><div class="logo">ZEVI<span>X</span><small>PERFORMANCE WEAR</small></div>
+    <div class="doc">FACTURA DE COMPRA<b>${escapar(p.numero)}</b>${escapar(fecha)}</div></div>
+  <div class="dos">
+    <div><h4>Vendido por</h4><b>ZEVIX Performance Wear</b><br>Santo Domingo, República Dominicana<br>zevixglobal.com · Instagram @zevixpw${CONFIG.whatsapp ? `<br>WhatsApp +${escapar(CONFIG.whatsapp)}` : ""}</div>
+    <div><h4>Cliente</h4><b>${escapar(c.nombre || "")}</b><br>${escapar(c.email || "")}${c.telefono ? `<br>${escapar(c.telefono)}` : ""}<br>${escapar(p.direccion || "")}</div>
+  </div>
+  <table><tr><th>Descripción</th><th class="n">Importe</th></tr>
+    ${(p.prendas || []).map((x) => fila(`${x.cantidad} × ${escapar(x.nombre)}`, dinero(x.total || 0))).join("")}
+  </table>
+  <table style="margin-top:8px">
+    ${fila("Subtotal", dinero(subtotal), "tot")}${fila("Envío", p.envio ? dinero(p.envio) : "Gratis", "tot")}${fila("Total pagado", dinero(p.total), "tot gran")}
+  </table>
+  <div class="dos" style="margin-bottom:0"><div><h4>Pago</h4>PayPal / tarjeta · ${p.prueba ? "PRUEBA (sin cobro real)" : "Pagado"}${p.transaccion ? `<br>Transacción: ${escapar(p.transaccion)}` : ""}</div>
+    <div><h4>Moneda</h4>Dólares estadounidenses (US$)</div></div>
+  <div class="cb" id="cb"></div>
+  <div class="pie">Gracias por entrenar con ZEVIX · TRAIN. PUSH. EVOLVE.<br>Cambios y devoluciones: zevixglobal.com/politicas.html#cambios<br>Este documento es tu comprobante de compra; no es un comprobante fiscal (NCF).</div>
+</div>
+<script src="${location.origin}/codigo128.js"><\/script>
+<script>try{document.getElementById("cb").innerHTML=ZEVIX_CODIGO128(${JSON.stringify(p.numero)},{alto:46,modulo:1.6})}catch(e){}<\/script>
+</body></html>`);
+    // Se muestra dentro de la tienda (funciona en el celular sin ventanas emergentes)
+    let d = document.getElementById("factura-modal");
+    if (!d) {
+      d = document.createElement("dialog");
+      d.id = "factura-modal";
+      d.className = "factura-modal";
+      d.innerHTML = `<div class="factura-barra"><button type="button" class="button button-lime" data-factura-imprimir>${escapar(t("Imprimir o guardar en PDF"))}</button>
+        <button type="button" class="button button-ghost" data-factura-cerrar>${escapar(t("Cerrar"))}</button></div><iframe title="Factura"></iframe>`;
+      document.body.appendChild(d);
+      d.addEventListener("click", (e) => {
+        if (e.target.closest("[data-factura-cerrar]") || e.target === d) d.close();
+        if (e.target.closest("[data-factura-imprimir]")) { const f = d.querySelector("iframe"); f.contentWindow.focus(); f.contentWindow.print(); }
+      });
+    }
+    d.querySelector("iframe").srcdoc = html;
+    d.showModal();
+  }
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-factura]"); if (b) verFactura(b.dataset.factura); });
+
+  // Cambios y devoluciones: pedidos entregados hace 15 días o menos
+  const MOTIVOS = { talla: "Cambio de talla", color: "Cambio de color", defecto: "Prenda con defecto", error: "Recibí algo distinto", devolucion: "Devolución (reembolso)", otro: "Otro motivo" };
+  function bloqueCambio(p) {
+    if (p.cambio && p.cambio.estado === "pendiente") return `<p class="cart-note cambio-ok">✓ ${escapar(t("Solicitud de cambio recibida. Te escribiremos pronto."))}</p>`;
+    const ent = (p.fechasPasos || {}).entregado;
+    if (p.estado !== "entregado" || !ent || Date.now() - new Date(ent).getTime() > 15 * 86400000) return "";
+    const id = escapar(p.numero);
+    return `<button type="button" class="link-btn" data-solicitar-cambio="${id}">${escapar(t("Solicitar cambio o devolución"))}</button>
+      <form class="cambio-form" id="cambio-${id}" data-cambio="${id}" hidden>
+        <p class="cart-note">${escapar(t("¿Qué prenda?"))}</p>
+        ${p.prendas.map((x) => `<label class="cambio-check"><input type="checkbox" name="prenda" value="${escapar(`${x.cantidad} × ${x.nombre}`)}"> ${x.cantidad} × ${escapar(x.nombre)}</label>`).join("")}
+        <label class="cart-field">${escapar(t("Motivo"))}<select name="motivo"><option value="">${escapar(t("Elige"))}</option>${Object.entries(MOTIVOS).map(([k, v]) => `<option value="${k}">${escapar(t(v))}</option>`).join("")}</select></label>
+        <label class="cart-field">${escapar(t("¿Qué prefieres?"))}<select name="quiere"><option value="cambio">${escapar(t("Cambio por otra talla o color"))}</option><option value="reembolso">${escapar(t("Devolución del dinero"))}</option></select></label>
+        <label class="cart-field">${escapar(t("Detalle (talla o color que quieres, o qué pasó)"))}<input name="detalle" maxlength="400"></label>
+        <p class="card-msg error" data-cambio-error></p>
+        <button type="submit" class="button button-lime cart-send">${escapar(t("Enviar solicitud"))}</button>
+        <p class="cart-note"><a href="politicas.html#cambios" target="_blank" rel="noopener">${escapar(t("Ver la política de cambios"))}</a></p>
+      </form>`;
+  }
+  document.addEventListener("submit", async (e) => {
+    const f = e.target.closest("[data-cambio]");
+    if (!f) return;
+    e.preventDefault();
+    const err = f.querySelector("[data-cambio-error]"), btn = f.querySelector("button[type=submit]");
+    const prendas = [...f.querySelectorAll("input[name=prenda]:checked")].map((x) => x.value);
+    err.textContent = "";
+    if (!prendas.length) { err.textContent = t("Elige la prenda que quieres cambiar."); return; }
+    if (!f.motivo.value) { err.textContent = t("Elige el motivo."); return; }
+    btn.disabled = true;
+    try {
+      const j = await llamarCuenta({ accion: "cambio", numero: f.dataset.cambio, prendas, motivo: f.motivo.value, quiere: f.quiere.value, detalle: f.detalle.value });
+      const boton = document.querySelector(`[data-solicitar-cambio="${f.dataset.cambio}"]`); if (boton) boton.remove();
+      f.outerHTML = `<p class="cart-note cambio-ok">✓ ${escapar(t(j.mensaje))}</p>`;
+      avisar(t("Solicitud enviada"));
+    } catch (x) { err.textContent = x.message; btn.disabled = false; }
+  });
   let pedidosCuenta = [];
   function pintarPanelCuenta(pedidos) {
     const c = cuentaActual;
@@ -902,6 +1028,19 @@
     e.preventDefault();
     const f = e.target, err = document.getElementById("cuenta-error"), btn = document.getElementById("cuenta-btn");
     err.textContent = "";
+    if (registroPendiente) {
+      const codigo = f.codigo.value.replace(/\D/g, "");
+      if (codigo.length !== 6) { f.codigo.focus(); err.textContent = t("Escribe el código de 6 números."); return; }
+      btn.disabled = true;
+      try {
+        const j = await llamarCuenta({ accion: "registrar", email: registroPendiente, codigo });
+        ponerSesion(j.token); cuentaActual = j.cuenta; verVerificar(""); f.reset(); pintarAvisoCuenta(); sincronizarCarrito();
+        document.getElementById("cuenta-modal").close();
+        avisar(`${t("¡Listo! Tu cuenta está creada")}, ${(cuentaActual.nombre || "").split(" ")[0]}`);
+      } catch (x) { err.textContent = x.message; }
+      btn.disabled = false;
+      return;
+    }
     if (modoCuenta === "registrar" && !f.nombre.value.trim()) { f.nombre.focus(); err.textContent = t("Escribe tu nombre."); return; }
     if (!f.email.checkValidity() || !f.email.value.trim()) { f.email.focus(); err.textContent = t("Revisa el correo electrónico."); return; }
     if (f.clave.value.length < 8) { f.clave.focus(); err.textContent = t("La contraseña debe tener al menos 8 caracteres."); return; }
@@ -916,7 +1055,8 @@
     try {
       const j = await llamarCuenta({ accion: modoCuenta, nombre: f.nombre.value, email: f.email.value, clave: f.clave.value,
         ...(dir ? { telefono: f.telefono.value, dir } : {}) });
-      ponerSesion(j.token);
+      if (j.verificar) { btn.disabled = false; verVerificar(j.email); return; }
+      ponerSesion(j.token); sincronizarCarrito();
       cuentaActual = j.cuenta;
       f.reset();
       pintarAvisoCuenta();
@@ -977,6 +1117,9 @@
       if (e.target.closest("[data-olvide]")) verOlvide(true, 1);
       if (e.target.closest("[data-olvide-paso]")) verOlvide(true, 2);
       if (e.target.closest("[data-olvide-volver]")) verOlvide(false);
+      if (e.target.closest("[data-verificar-volver]")) verVerificar("");
+      const sc = e.target.closest("[data-solicitar-cambio]");
+      if (sc) { const box = document.getElementById("cambio-" + sc.dataset.solicitarCambio); if (box) box.hidden = !box.hidden; }
       const sec = e.target.closest("[data-cuenta-seccion]");
       if (sec) verSeccionCuenta(sec.dataset.cuentaSeccion);
       const rep = e.target.closest("[data-repetir]");
@@ -1038,6 +1181,7 @@
   }
 
   function pintarPedido(p) {
+    pedidosFactura[p.numero] = p;
     p = { ...p, estado: p.estadoCliente || p.estado };
     const linea = p.estado === "cancelado"
       ? `<p class="pedido-cancelado">Este pedido fue cancelado. Escríbenos si tienes dudas.</p>`
@@ -1055,6 +1199,7 @@
         <li class="pedido-total"><span>Total</span><span>${dinero(p.total)}</span></li></ul>
       <p class="pedido-dir"><b>Se envía a:</b> ${escapar(p.cliente.nombre)} — ${escapar(p.direccion)}</p>
       ${p.prueba ? `<p class="pedido-prueba">Pedido de prueba (no se cobró dinero real).</p>` : ""}
+      <button type="button" class="button button-lime" data-factura="${escapar(p.numero)}">Ver factura</button>
       <button type="button" class="button button-ghost" id="pedido-otro">Consultar otro pedido</button>`;
   }
 

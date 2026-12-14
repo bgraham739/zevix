@@ -54,7 +54,7 @@ async function buscarPedido(numero, email) {
   const ped = aPedido(g);
   // datos internos que el cliente no ve
   for (const k of ["pagoId", "almacen", "almacenFijado", "estadoUS", "ciudad", "paypal", "resenas", "items", "idioma", "eventos", "stockDe", "correos", "cuenta"]) delete ped[k];
-  return { ...ped, ...require("./logistica").lineaCliente(g) };
+  return { ...ped, transaccion: (g.paypal || {}).captura || "", ...require("./logistica").lineaCliente(g) };
 }
 
 // MARCA: todos los pedidos pagados (más nuevos primero)
@@ -91,10 +91,14 @@ async function actualizarPedido(numero, cambios, usuario = "admin") {
   }
   if (cambios.transportista != null) g.transportista = String(cambios.transportista).slice(0, 60);
   if (cambios.rastreo != null) g.rastreo = String(cambios.rastreo).slice(0, 80);
+  if (cambios.cambioResuelto && (g.cambios || []).length) {
+    const ult = g.cambios[g.cambios.length - 1];
+    ult.estado = "resuelto"; ult.resuelto = new Date().toISOString(); ult.por = (cambios.por && (cambios.por.email || cambios.por.nombre)) || usuario;
+  }
   g.actualizado = new Date().toISOString();
   // Correo automático a la clienta cuando su pedido sale, llega o se cancela (una sola vez por estado)
   let correoEnviado = "";
-  const AVISO = { enviado: "correoEnviado", transportista: "correoEnviado", en_ruta: "correoEnRuta", entregado: "correoEntregado", cancelado: "correoCancelado" };
+  const AVISO = { enviado: "correoEnviado", transportista: "correoEnviado", entregado: "correoEntregado", cancelado: "correoCancelado" };
   const reenviar = cambios.reenviar === "confirmacion" ? "correoConfirmacion" : "";
   const fn = reenviar || (g.estado !== antes && AVISO[g.estado]) || "";
   if (fn && !(g.correos || {})[reenviar ? "confirmacion-r" + Date.now() : g.estado]) {

@@ -13,9 +13,28 @@ const TIENDA = "https://www.zevixglobal.com";
 const esc = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dinero = (n) => `US$ ${Number(n || 0).toFixed(2)}`;
 
-async function enviar({ para, asunto, html }) {
+// ---------- Límite del plan gratis de Resend: 3,000 correos al mes y 100 al día ----------
+// Se cuentan los correos enviados. Cerca del límite solo salen los ESENCIALES
+// (códigos de acceso, confirmación de compra, invitaciones al panel); los demás se omiten.
+const LIMITE_MES = 3000, FRENO_MES = 2700, FRENO_DIA = 90;
+const hoyUTC = () => new Date().toISOString().slice(0, 10);
+async function usoCorreos() {
+  try {
+    const db = require("./db"), h = await db.campos("correos-usados");
+    return { mes: h[hoyUTC().slice(0, 7)] || 0, dia: h[hoyUTC()] || 0, limiteMes: LIMITE_MES, frenoMes: FRENO_MES };
+  } catch { return { mes: 0, dia: 0, limiteMes: LIMITE_MES, frenoMes: FRENO_MES }; }
+}
+async function contar() {
+  try { const db = require("./db"); await db.sumar("correos-usados", hoyUTC().slice(0, 7), 1); await db.sumar("correos-usados", hoyUTC(), 1); } catch { /* no detiene el envío */ }
+}
+
+async function enviar({ para, asunto, html, esencial = false }) {
   para = String(para || "").trim();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(para)) return { enviado: false, motivo: "sin correo" };
+  if (!esencial && String(process.env.RESEND_API_KEY || "").trim()) {
+    const u = await usoCorreos();
+    if (u.mes >= FRENO_MES || u.dia >= FRENO_DIA) return { enviado: false, motivo: "límite de correos: solo salen los esenciales" };
+  }
   const llave = String(process.env.RESEND_API_KEY || "").trim();
   if (!llave) {
     if (!process.env.VERCEL) {
@@ -38,6 +57,7 @@ async function enviar({ para, asunto, html }) {
       }),
     });
     if (!r.ok) return { enviado: false, motivo: `Resend ${r.status}` };
+    await contar();
     return { enviado: true };
   } catch (e) {
     return { enviado: false, motivo: e.message };
@@ -88,6 +108,7 @@ function correoConfirmacion(p) {
   const nombre = String((p.cliente || {}).nombre || "").split(" ")[0];
   const rd = (p.dir || {}).pais === "DO";
   return enviar({
+    esencial: true,
     para: (p.cliente || {}).email,
     asunto: `Tu pedido ZEVIX ${p.numero} está confirmado`,
     html: plantilla(`¡Gracias por tu compra${nombre ? `, ${nombre}` : ""}!`, `
@@ -182,6 +203,7 @@ const correoBienvenida = (c) => enviar({
     ${boton("Ir a la tienda", TIENDA)}`),
 });
 const correoCodigo = (email, codigo) => enviar({
+  esencial: true,
   para: email,
   asunto: `Tu código ZEVIX: ${codigo}`,
   html: plantilla("Recupera tu contraseña", `
@@ -189,6 +211,50 @@ const correoCodigo = (email, codigo) => enviar({
     <p style="font:900 32px Arial;letter-spacing:8px;background:#f6f6f4;border-radius:12px;padding:16px;text-align:center;margin:18px 0">${esc(codigo)}</p>
     <p style="font-size:12px;color:#888">Si no pediste este código, ignora este correo: tu contraseña no cambia.</p>`),
 });
+const correoVerificar = (email, codigo) => enviar({
+  esencial: true,
+  para: email,
+  asunto: `Confirma tu correo · código ${codigo}`,
+  html: plantilla("Confirma tu correo para crear tu cuenta", `
+    <p style="font-size:14px;line-height:1.55">Escribe este código en la tienda para terminar de crear tu cuenta ZEVIX. Vence en 30 minutos.</p>
+    <p style="font:900 32px Arial;letter-spacing:8px;background:#f6f6f4;border-radius:12px;padding:16px;text-align:center;margin:18px 0">${esc(codigo)}</p>
+    <p style="font-size:12px;color:#888">Si no estabas creando una cuenta en zevixglobal.com, ignora este correo.</p>`),
+});
+// Solicitud de cambio o devolución: confirmación a la clienta y aviso a la marca
+const MOTIVO_CAMBIO = { talla: "Cambio de talla", color: "Cambio de color", defecto: "Prenda con defecto", error: "Recibí algo distinto", devolucion: "Devolución (reembolso)", otro: "Otro motivo" };
+function correoCambio(p, s) {
+  const lista = s.prendas.map((x) => `<li>${esc(x)}</li>`).join("");
+  return Promise.allSettled([
+    enviar({
+      para: (p.cliente || {}).email,
+      asunto: `Recibimos tu solicitud de cambio · ${p.numero}`,
+      html: plantilla("Recibimos tu solicitud", `
+        <p style="font-size:14px;line-height:1.55">Tu solicitud para el pedido <b>${esc(p.numero)}</b> quedó registrada: <b>${esc(MOTIVO_CAMBIO[s.motivo])}</b>.
+        Te escribiremos en 1 a 2 días laborables con los pasos para enviar la prenda.</p><ul style="font-size:14px">${lista}</ul>
+        ${s.detalle ? `<p style="font-size:13px;color:#555">Tu nota: ${esc(s.detalle)}</p>` : ""}${boton("Ver la política de cambios", `${TIENDA}/politicas.html#cambios`)}`),
+    }),
+    process.env.CORREO_AVISOS ? enviar({
+      para: process.env.CORREO_AVISOS,
+      asunto: `🔁 Solicitud de cambio · ${p.numero} · ${MOTIVO_CAMBIO[s.motivo]}`,
+      html: plantilla(`Solicitud de cambio · ${esc(p.numero)}`, `
+        <p style="font-size:14px"><b>${esc((p.cliente || {}).nombre)}</b> · ${esc((p.cliente || {}).email)} · ${esc((p.cliente || {}).telefono || "")}</p>
+        <p style="font-size:14px">Motivo: <b>${esc(MOTIVO_CAMBIO[s.motivo])}</b> · Prefiere: <b>${esc(s.quiere || "")}</b></p>
+        <ul style="font-size:14px">${lista}</ul>${s.detalle ? `<p style="font-size:14px">Nota: ${esc(s.detalle)}</p>` : ""}${boton("Abrir el panel", `${TIENDA}/admin`)}`),
+    }) : Promise.resolve(),
+  ]);
+}
+// Carrito abandonado (solo clientas con cuenta, una vez por carrito)
+function correoCarrito(c, items) {
+  const filas = items.map((i) => `<tr><td style="padding:6px 0;border-bottom:1px solid #eee">${esc(i.nombre)} · ${esc(i.color)} · ${esc(i.talla)}</td><td align="right" style="padding:6px 0;border-bottom:1px solid #eee">× ${i.cantidad}</td></tr>`).join("");
+  return enviar({
+    para: c.email,
+    asunto: "Tus prendas ZEVIX te esperan",
+    html: plantilla(`${esc(String(c.nombre || "").split(" ")[0] || "Hola")}, dejaste esto en tu selección`, `
+      <p style="font-size:14px;line-height:1.55">Guardamos tus prendas para que termines tu compra cuando quieras. Las tallas se agotan rápido.</p>
+      <table role="presentation" width="100%" style="font-size:14px">${filas}</table>${boton("Terminar mi compra", `${TIENDA}/#seleccion`)}
+      <p style="font-size:12px;color:#888">Te escribimos una sola vez por esta selección.</p>`),
+  });
+}
 const correoClaveCambiada = (email) => enviar({
   para: email,
   asunto: "Tu contraseña de ZEVIX cambió",
@@ -222,5 +288,5 @@ async function correosDePrueba() {
 
 module.exports = {
   enviar, correoConfirmacion, correoAvisoMarca, correoEnviado, correoEntregado, correoCancelado, correoEnRuta, correoIncidencia, correoInventarioBajo,
-  correoBienvenida, correoCodigo, correoClaveCambiada, correosDePrueba, plantillaPublica: (t, c) => plantilla(t, c), configurado: () => Boolean(String(process.env.RESEND_API_KEY || "").trim()),
+  correoBienvenida, correoCodigo, correoClaveCambiada, correoVerificar, correoCambio, correoCarrito, MOTIVO_CAMBIO, correosDePrueba, plantillaPublica: (t, c) => plantilla(t, c), usoCorreos, configurado: () => Boolean(String(process.env.RESEND_API_KEY || "").trim()),
 };

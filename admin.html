@@ -8,7 +8,7 @@
   <title>ZEVIX · Pedidos</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=202612131946" />
+  <link rel="stylesheet" href="styles.css?v=202612132034" />
   <style>
     body { min-height: 100vh; }
     .adm { width: min(1100px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 60px; }
@@ -100,6 +100,8 @@
     .adm-zona dd { text-align: right; font-weight: 700; }
     .adm-dos { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; }
     @media (max-width: 760px) { .adm-dos { grid-template-columns: 1fr; } }
+    .adm-cambio { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin: 8px 0; font-size: .86rem; }
+    .adm-cambio.abierto { border-color: #ffb74d; } .adm-cambio small { color: var(--muted); }
     .adm-territorio { border: 1px solid var(--lime); border-radius: 14px; padding: 10px 14px; margin-bottom: 14px; font-size: .9rem; }
     .adm-territorio small { color: var(--muted); }
     .adm-link { background: none; border: 0; color: var(--lime); text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
@@ -188,10 +190,10 @@
     </div>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="productos.js?v=202612132030"></script>
-  <script src="codigo128.js?v=202612131946"></script>
-  <script src="admin-logistica.js?v=202612131946"></script>
-  <script src="admin.js?v=202612132030"></script>
+  <script src="productos.js?v=202612132034"></script>
+  <script src="codigo128.js?v=202612132034"></script>
+  <script src="admin-logistica.js?v=202612132034"></script>
+  <script src="admin.js?v=202612132034"></script>
   <datalist id="adm-transportistas"><option value="USPS"><option value="UPS"><option value="FedEx"><option value="DHL"><option value="Courier local"></datalist>
 </body>
 </html>

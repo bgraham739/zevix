@@ -134,7 +134,7 @@ const almacenDe = (g) => g.almacen || require("./pedidos").almacenAuto({ country
 
 async function avisarCliente(g, estado) {
   const c = require("./correo");
-  const fn = { transportista: "correoEnviado", en_ruta: "correoEnRuta", entregado: "correoEntregado", incidencia: "correoIncidencia", cancelado: "correoCancelado" }[estado];
+  const fn = { transportista: "correoEnviado", entregado: "correoEntregado", incidencia: "correoIncidencia", cancelado: "correoCancelado" }[estado];
   if (!fn || (g.correos || {})[estado]) return "";
   const r = await c[fn](g).catch(() => ({ enviado: false }));
   if (r.enviado) { g.correos = { ...(g.correos || {}), [estado]: ahora() }; return (g.cliente || {}).email || ""; }

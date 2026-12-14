@@ -360,6 +360,8 @@ async function capturarOrden(ordenId, leer) {
   await db.guardarPedido(pedido);
   await db.borrar(`borrador:${ordenId}`);
   if (pedido.cuenta) await require("./cuentas").recordarDatos(pedido.cuenta, pedido).catch(() => {});
+  // Ya compró: su selección guardada no debe generar el correo de carrito abandonado
+  await require("./cuentas").borrarCarrito(pedido.cuenta || (pedido.cliente || {}).email).catch(() => {});
   // Inventario por almacén: avisa a la marca si alguna prenda quedó en 2 o menos
   await require("./logistica").revisarBajo((pedido.items || []).map((it) => require("./logistica").skuDe(it.id, it.color, it.talla)));
   // Correos de ZEVIX (además del recibo de PayPal): confirmación a la clienta y aviso a la marca. Si fallan, el pago sigue bien.

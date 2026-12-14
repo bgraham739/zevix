@@ -15,6 +15,7 @@ const correoValido = (e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
 const normCorreo = (e) => limpiar(e, 120).toLowerCase();
 const error = (msg, status = 400) => Object.assign(new Error(msg), { status });
 
+const nuevoCodigo = () => String(crypto.randomInt(0, 1000000)).padStart(6, "0");
 function huella(clave, sal) {
   return crypto.scryptSync(String(clave), sal, 64).toString("hex");
 }
@@ -56,7 +57,9 @@ function dirValida(d) {
   return dir;
 }
 
-async function registrar({ nombre, email, clave, telefono, dir }) {
+// Registro en 2 pasos: 1) datos → enviamos un código al correo; 2) código → se crea la cuenta (así el correo es real)
+async function registrar({ nombre, email, clave, telefono, dir, codigo }) {
+  if (codigo !== undefined) return confirmarRegistro({ email, codigo });
   email = normCorreo(email);
   nombre = limpiar(nombre, 80);
   if (!nombre) throw error("Escribe tu nombre.");
@@ -65,11 +68,31 @@ async function registrar({ nombre, email, clave, telefono, dir }) {
   if (!limpiar(telefono, 40)) throw error("Escribe tu teléfono / WhatsApp.");
   dir = dirValida(dir);
   if (await db.leer(`cliente:${email}`)) throw error("Ya existe una cuenta con ese correo. Inicia sesión.");
+  const envios = (await db.leer(`envios:${email}`)) || 0;
+  if (envios >= 5) throw error("Ya enviamos varios códigos. Espera una hora o escríbenos por WhatsApp.", 429);
+  await db.guardar(`envios:${email}`, envios + 1, 3600);
   const sal = crypto.randomBytes(16).toString("hex");
-  const c = { email, nombre, telefono: limpiar(telefono, 40), dir, sal, hash: huella(clave, sal), creado: new Date().toISOString() };
-  await db.guardar(`cliente:${email}`, c);
-  correo.correoBienvenida(c).catch(() => {});
-  return { token: await nuevaSesion(email), cuenta: publica(c) };
+  const c = { email, nombre, telefono: limpiar(telefono, 40), dir, sal, hash: huella(clave, sal), creado: new Date().toISOString(), verificado: true };
+  const cod = nuevoCodigo(), salC = crypto.randomBytes(8).toString("hex");
+  await db.guardar(`registro:${email}`, { c, sal: salC, hash: huella(cod, salC), intentos: 0 }, 30 * 60);
+  const r = await correo.correoVerificar(email, cod);
+  if (!r.enviado && correo.configurado()) throw error("No pudimos enviar el código ahora. Inténtalo en unos minutos.", 502);
+  return { verificar: true, email, mensaje: "Te enviamos un código de 6 números. Revisa también la carpeta de spam." };
+}
+async function confirmarRegistro({ email, codigo }) {
+  email = normCorreo(email);
+  codigo = String(codigo || "").replace(/\D/g, "");
+  const r = await db.leer(`registro:${email}`);
+  if (!r) throw error("El código venció. Vuelve a llenar el registro para recibir uno nuevo.");
+  if (r.intentos >= 5) { await db.borrar(`registro:${email}`); throw error("Demasiados intentos. Vuelve a llenar el registro.", 429); }
+  if (codigo.length !== 6 || huella(codigo, r.sal) !== r.hash) {
+    await db.guardar(`registro:${email}`, { ...r, intentos: r.intentos + 1 }, 30 * 60);
+    throw error("El código no es correcto.");
+  }
+  if (await db.leer(`cliente:${email}`)) throw error("Ya existe una cuenta con ese correo. Inicia sesión.");
+  await db.guardar(`cliente:${email}`, r.c);
+  await db.borrar(`registro:${email}`); // sin correo de bienvenida: ya recibió el código (ahorra correos)
+  return { token: await nuevaSesion(email), cuenta: publica(r.c) };
 }
 
 async function entrar({ email, clave }) {
@@ -101,6 +124,9 @@ async function historial(email) {
     numero: p.numero, fecha: p.fecha, estado: p.estado, total: p.total, envio: p.envio,
     prendas: p.prendas || [], items: p.items || [], direccion: p.direccion || "",
     transportista: p.transportista || "", rastreo: p.rastreo || "", prueba: Boolean(p.prueba),
+    cambio: (p.cambios || []).slice(-1).map((x) => ({ estado: x.estado, fecha: x.fecha }))[0] || null,
+    cliente: { nombre: (p.cliente || {}).nombre || "", email: (p.cliente || {}).email || "", telefono: (p.cliente || {}).telefono || "" },
+    transaccion: (p.paypal || {}).captura || "",
   }));
 }
 
@@ -138,7 +164,6 @@ async function recordarDatos(email, pedido) {
 }
 
 // ---------- Olvidé mi contraseña: código de 6 números por correo ----------
-const nuevoCodigo = () => String(crypto.randomInt(0, 1000000)).padStart(6, "0");
 async function crearCodigo(email) {
   const codigo = nuevoCodigo(), sal = crypto.randomBytes(8).toString("hex");
   await db.guardar(`codigo:${email}`, { sal, hash: huella(codigo, sal), intentos: 0 }, 15 * 60);
@@ -221,6 +246,64 @@ async function soporte({ email, accion }) {
 }
 
 // Todas las acciones de /api/cuenta
+// ---------- Solicitar cambio o devolución (pedidos entregados, dentro de 15 días) ----------
+const DIAS_CAMBIO = 15;
+async function solicitarCambio(token, b) {
+  const c = await cuentaDeToken(token);
+  if (!c) throw error("Tu sesión terminó. Vuelve a iniciar sesión.", 401);
+  const numero = limpiar(b.numero, 20).toUpperCase();
+  const g = await db.leerPedido(numero);
+  if (!g || !(g.cuenta === c.email || String((g.cliente || {}).email || "").toLowerCase() === c.email)) throw error("Pedido no encontrado.");
+  if (g.estado !== "entregado") throw error("Puedes pedir un cambio cuando el pedido esté entregado.");
+  const entregado = [...(g.eventos || [])].reverse().find((e) => e.estado === "entregado");
+  const desde = new Date((entregado || {}).fecha || g.actualizado || g.fecha).getTime();
+  if (Date.now() - desde > DIAS_CAMBIO * 86400000) throw error(`Pasaron más de ${DIAS_CAMBIO} días desde la entrega. Escríbenos por WhatsApp y lo revisamos.`);
+  const { MOTIVO_CAMBIO } = correo;
+  if (!MOTIVO_CAMBIO[b.motivo]) throw error("Elige el motivo.");
+  const prendas = (Array.isArray(b.prendas) ? b.prendas : []).map((x) => limpiar(x, 120)).filter((x) => (g.prendas || []).some((p) => `${p.cantidad} × ${p.nombre}` === x));
+  if (!prendas.length) throw error("Elige la prenda que quieres cambiar.");
+  if ((g.cambios || []).some((x) => x.estado === "pendiente")) throw error("Ya tienes una solicitud abierta para este pedido. Te escribiremos pronto.");
+  const s = { fecha: new Date().toISOString(), motivo: b.motivo, prendas, quiere: b.quiere === "reembolso" ? "Reembolso" : "Cambio", detalle: limpiar(b.detalle, 400), estado: "pendiente" };
+  g.cambios = [...(g.cambios || []), s];
+  require("./logistica").evento(g, g.estado, { email: c.email }, { nota: `Solicitud de cambio: ${MOTIVO_CAMBIO[s.motivo]}` });
+  await db.guardarPedido(g);
+  await correo.correoCambio(g, s);
+  return { ok: true, mensaje: "Recibimos tu solicitud. Te escribiremos en 1 a 2 días laborables." };
+}
+
+// ---------- Carrito guardado (para el correo de carrito abandonado) ----------
+async function guardarCarrito(token, b) {
+  const c = await cuentaDeToken(token);
+  if (!c) return { ok: true };
+  const items = (Array.isArray(b.items) ? b.items : []).slice(0, 30).map((i) => ({
+    id: limpiar(i.id, 10), color: limpiar(i.color, 30), talla: limpiar(i.talla, 20), cantidad: Math.max(1, Math.min(20, parseInt(i.cantidad, 10) || 1)),
+  })).filter((i) => i.id);
+  if (!items.length) { await db.borrar(`carrito:${c.email}`); return { ok: true }; }
+  const antes = await db.leer(`carrito:${c.email}`);
+  const igual = antes && JSON.stringify(antes.items) === JSON.stringify(items);
+  await db.guardar(`carrito:${c.email}`, igual ? antes : { items, t: Date.now(), avisado: false }, 14 * 86400);
+  return { ok: true };
+}
+// Lo llama el cron diario de Vercel: avisa una vez por carrito con más de 4 horas sin pagar
+async function avisarCarritos() {
+  const { catalogo } = require("./logistica");
+  const COL = (() => { try { const ctx = { window: {} }; require("vm").runInNewContext(require("fs").readFileSync(require("path").join(__dirname, "..", "productos.js"), "utf8"), ctx); return ctx.window.ZEVIX_COLORES || {}; } catch { return {}; } })();
+  const porId = Object.fromEntries(catalogo().map((p) => [p.id, p]));
+  let enviados = 0;
+  for (const k of await db.claves("carrito:")) {
+    const car = await db.leer(k);
+    if (!car || car.avisado || Date.now() - car.t < 4 * 3600000) continue;
+    const c = await db.leer(`cliente:${k.slice(8)}`);
+    if (!c) { await db.borrar(k); continue; }
+    const items = car.items.filter((i) => porId[i.id]).map((i) => ({ ...i, nombre: porId[i.id].nombre, color: (COL[i.color] || {}).nombre || i.color }));
+    if (!items.length) { await db.borrar(k); continue; }
+    const r = await correo.correoCarrito(c, items);
+    if (r.enviado || !correo.configurado()) { car.avisado = new Date().toISOString(); await db.guardar(k, car, 14 * 86400); enviados++; }
+  }
+  return { ok: true, enviados };
+}
+const borrarCarrito = (email) => email ? db.borrar(`carrito:${String(email).toLowerCase()}`) : Promise.resolve();
+
 async function accionCuenta(b, token) {
   switch (b.accion) {
     case "registrar": return registrar(b);
@@ -230,8 +313,10 @@ async function accionCuenta(b, token) {
     case "yo": return miCuenta(token);
     case "olvide": return olvide(b);
     case "restablecer": return restablecer(b);
+    case "cambio": return solicitarCambio(token, b);
+    case "carrito": return guardarCarrito(token, b);
     default: throw error("Acción no válida.");
   }
 }
 
-module.exports = { accionCuenta, cuentaDeToken, recordarDatos, listarClientes, soporte };
+module.exports = { accionCuenta, cuentaDeToken, recordarDatos, listarClientes, soporte, avisarCarritos, borrarCarrito };

@@ -200,7 +200,7 @@
             const x = ((inv.productos[p.id] || {})[c] || {})[t] || { porAlmacen: {}, disponible: 0, vendido: 0 };
             const fis = alms.map((a) => `${admin ? corto[a] + " " : ""}${x.porAlmacen[a] || 0}`).join(" · ");
             const cls = x.disponible <= 0 ? "cero" : x.disponible <= 2 ? "bajo" : "";
-            return `<td class="num ${cls}" title="${esc(x.sku || "")}"><b>${admin ? x.disponible : (x.porAlmacen[u.rol] || 0)}</b><small>${admin ? fis + (x.vendido ? ` · reserv. ${x.vendido}` : "") : "en tu almacén"}</small></td>`;
+            return `<td class="num ${cls}" title="${esc(x.sku || "")}"><b>${admin ? x.disponible : (x.porAlmacen[u.rol] || 0)}</b><br><small>${admin ? fis + (x.vendido ? ` · reserv. ${x.vendido}` : "") : "en tu almacén"}</small></td>`;
           }).join("");
           return `<tr><td><span class="color-punto" style="background:${(COLORES[c] || {}).hex}"></span>${esc((COLORES[c] || {}).nombre || c)}</td>${celdas}</tr>`;
         }).join("");

@@ -1,8 +1,20 @@
 {
   "functions": {
-    "api/*.js": { "includeFiles": "{productos.js,servidor/**}" }
+    "api/*.js": {
+      "includeFiles": "{productos.js,servidor/**}"
+    }
   },
   "redirects": [
-    { "source": "/admin", "destination": "/admin.html", "permanent": false }
+    {
+      "source": "/admin",
+      "destination": "/admin.html",
+      "permanent": false
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/carritos",
+      "schedule": "0 15 * * *"
+    }
   ]
 }

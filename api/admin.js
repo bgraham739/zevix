@@ -5,7 +5,7 @@ const { permitirOrigen, cuerpo } = require("../servidor/cors");
 const { inventario, guardarInventario } = require("../servidor/inventario");
 const { todasLasResenas, moderarResena } = require("../servidor/resenas");
 const { listarClientes, soporte } = require("../servidor/cuentas");
-const { configurado, correosDePrueba } = require("../servidor/correo");
+const { configurado, correosDePrueba, usoCorreos } = require("../servidor/correo");
 const admins = require("../servidor/admins");
 const L = require("../servidor/logistica");
 const db = require("../servidor/db");
@@ -74,15 +74,15 @@ module.exports = async (req, res) => {
     if (tiene(req, "prueba-correo")) { soloAdmin(); return res.status(200).json(await correosDePrueba()); }
     if (tiene(req, "clientes")) {
       soloAdmin();
-      if (req.method === "GET") return res.status(200).json({ clientes: await listarClientes(), correoActivo: configurado() });
+      if (req.method === "GET") return res.status(200).json({ clientes: await listarClientes(), correoActivo: configurado(), uso: await usoCorreos() });
       return res.status(200).json(await soporte(b));
     }
 
     // ---- pedidos ----
     if (req.method === "GET") return res.status(200).json({ usuario, pedidos: pedidosDe(usuario, await listarPedidos()) });
     if (req.method === "POST") {
-      const { pagoId, estado, almacen, transportista, rastreo, reenviar } = b;
-      return res.status(200).json(await actualizarPedido(pagoId, { estado, almacen, transportista, rastreo, reenviar, por: usuario }, usuario.id));
+      const { pagoId, estado, almacen, transportista, rastreo, reenviar, cambioResuelto } = b;
+      return res.status(200).json(await actualizarPedido(pagoId, { estado, almacen, transportista, rastreo, reenviar, cambioResuelto, por: usuario }, usuario.id));
     }
     res.status(405).json({ error: "Método no permitido" });
   } catch (e) {

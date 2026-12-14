@@ -26,7 +26,7 @@
     href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Raleway:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=202612131946" />
+  <link rel="stylesheet" href="styles.css?v=202612132034" />
 </head>
 <body>
   <header class="site-header">
@@ -531,7 +531,7 @@
           </details>
           <details class="faq-item">
             <summary>¿Puedo cambiar la talla?</summary>
-            <p>Sí. Escríbenos por WhatsApp y te indicamos cómo hacer el cambio. La prenda debe estar sin uso y con su etiqueta.</p>
+            <p>Sí, dentro de 15 días desde que lo recibes, con la prenda sin usar y con su etiqueta. Si tienes cuenta, entra a <b>Mi cuenta → Mis pedidos</b> y toca <b>“Solicitar cambio”</b>; si no, escríbenos por WhatsApp. <a href="politicas.html#cambios">Ver la política de cambios</a>.</p>
           </details>
           <details class="faq-item">
             <summary>¿Qué talla elijo?</summary>
@@ -578,6 +578,9 @@
         <button type="button" class="footer-btn" data-open-pedido>Mi pedido</button>
         <button type="button" class="footer-btn" data-open-cuenta>Mi cuenta</button>
         <a href="#contact">Contacto</a>
+        <a href="politicas.html#cambios">Cambios y devoluciones</a>
+        <a href="politicas.html#privacidad">Privacidad</a>
+        <a href="politicas.html#terminos">Términos</a>
       </div>
 
       <div class="footer-contact" id="contact-links"></div>
@@ -759,6 +762,12 @@
           <p class="cart-note">Es la dirección donde recibirás tus pedidos. PayPal la tendrá lista al pagar.</p>
           <div data-campos-dir></div>
         </div>
+        <div id="cuenta-verificar" hidden>
+          <p class="pay-title">Confirma tu correo</p>
+          <p class="cart-note" id="cuenta-verificar-texto">Te enviamos un código de 6 números. Escríbelo aquí para crear tu cuenta.</p>
+          <label class="cart-field">Código de 6 números<input name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" /></label>
+          <p class="cart-note"><button type="button" class="link-btn" data-verificar-volver>← Corregir mis datos o pedir otro código</button></p>
+        </div>
         <p class="card-msg error" id="cuenta-error" aria-live="polite"></p>
         <button type="submit" class="button button-lime cart-send" id="cuenta-btn">Entrar</button>
         <p class="cart-note" id="cuenta-link-olvide"><button type="button" class="link-btn" data-olvide>¿Olvidaste tu contraseña?</button></p>
@@ -820,9 +829,9 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="i18n.js?v=202612131946"></script>
-  <script src="fichas.js?v=202612131946"></script>
-  <script src="productos.js?v=202612132030"></script>
-  <script src="script.js?v=202612131946"></script>
+  <script src="i18n.js?v=202612132034"></script>
+  <script src="fichas.js?v=202612132034"></script>
+  <script src="productos.js?v=202612132034"></script>
+  <script src="script.js?v=202612132034"></script>
 </body>
 </html>
