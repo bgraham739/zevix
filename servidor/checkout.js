@@ -206,7 +206,10 @@ function datosPayer(cuenta, nombre) {
   };
 }
 
+// false = tienda en modo "Disponible pronto": no se crean pagos (también ventasAbiertas en productos.js)
+const VENTAS_ABIERTAS = false;
 async function crearOrden(body, leer, token) {
+  if (!VENTAS_ABIERTAS) throw new Error("Disponible pronto. Aún no estamos vendiendo.");
   let precargado = false;
   const cfg = configPayPal(leer);
   const cuenta = token ? await require("./cuentas").cuentaDeToken(token) : null;

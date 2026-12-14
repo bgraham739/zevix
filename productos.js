@@ -19,6 +19,9 @@ window.ZEVIX_CONFIG = {
   instagram: "zevixpw", // sin @
   email: "grahamsportingapparel@gmail.com",
   moneda: "US$",
+  // false = tienda en modo "Disponible pronto": se ven las prendas pero no se puede comprar.
+  // Para abrir las ventas: cambiar a true (y también VENTAS_ABIERTAS en servidor/checkout.js).
+  ventasAbiertas: false,
   // Dirección del servidor de pago (PayPal). Vacío = misma web ("api/checkout").
   pagoEndpoint: "https://www.zevixglobal.com/api/checkout",
 };

@@ -80,7 +80,7 @@
         <div class="catalog-body">
           <div class="catalog-topline">
             <button type="button" class="catalog-tag tag-link" data-set-linea="${p.linea}" data-genero="${genero === "nov" ? (p.genero === "unisex" ? "men" : p.genero) : genero}" title="Ver línea ${p.linea}">${p.linea}</button>
-            ${productoAgotado(p) ? `<span class="catalog-badge badge-agotado">Agotado</span>` : p.etiqueta ? `<span class="catalog-badge">${p.etiqueta}</span>` : ""}
+            ${CONFIG.ventasAbiertas === false ? `<span class="catalog-badge">${escapar(t("Disponible pronto"))}</span>` : productoAgotado(p) ? `<span class="catalog-badge badge-agotado">Agotado</span>` : p.etiqueta ? `<span class="catalog-badge">${p.etiqueta}</span>` : ""}
           </div>
           <h3><button type="button" class="card-nombre" data-abrir-producto>${escapar(p.nombre)}</button></h3>
           <p class="price">${dinero(p.precio)}</p>
@@ -198,8 +198,8 @@
     }).join("");
     const btnAgregar = d.querySelector("#pm-agregar");
     const sinColor = colorAgotado(p, color);
-    btnAgregar.disabled = sinColor;
-    btnAgregar.textContent = t(sinColor ? "Agotado" : "Agregar a mi selección");
+    btnAgregar.disabled = sinColor || CONFIG.ventasAbiertas === false;
+    btnAgregar.textContent = t(CONFIG.ventasAbiertas === false ? "Disponible pronto" : sinColor ? "Agotado" : "Agregar a mi selección");
     const f = p.ficha || {};
     d.querySelector(".pm-ficha").innerHTML = p.ficha ? `
       <dt>Tela</dt><dd>${escapar(f.tela)}</dd><dt>Ajuste</dt><dd>${escapar(f.fit)}</dd><dt>Beneficios</dt><dd>${escapar(f.detalles)}</dd>` : "";
@@ -475,6 +475,7 @@
 
   // ---------- Selección ----------
   function agregar(id, color, talla) {
+    if (CONFIG.ventasAbiertas === false) { avisar(t("Disponible pronto. Aún no estamos vendiendo.")); return; }
     if (tallaAgotada(porId[id], color, talla)) { avisar("Esa talla está agotada"); return; }
     const existente = seleccion.find((i) => i.id === id && i.color === color && i.talla === talla);
     if (existente) existente.cantidad += 1;
@@ -556,6 +557,7 @@
 
   async function pagarConTarjeta(e) {
     e.preventDefault();
+    if (CONFIG.ventasAbiertas === false) { avisar(t("Disponible pronto. Aún no estamos vendiendo.")); return; }
     const err = document.getElementById("pago-error");
     const btn = document.getElementById("pago-btn");
     err.textContent = "";
@@ -627,6 +629,7 @@
   }
 
   async function abrirPago() {
+    if (CONFIG.ventasAbiertas === false) { avisar(t("Disponible pronto. Aún no estamos vendiendo.")); return; }
     const cfg = await leerConfigPago();
     const modal = document.getElementById("pago-modal");
     const cont = document.getElementById("pago-botones");
