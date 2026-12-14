@@ -105,18 +105,58 @@
       `<button type="button" class="adm-zona-btn${k === zonaVista ? " activo" : ""}" data-zona="${k}" aria-pressed="${k === zonaVista}">${v}</button>`).join("");
     $("titulo").textContent = !esAdmin() ? `Pedidos ZEVIX · ${usuario.nombre}` : zonaVista === "todas" ? "Pedidos ZEVIX" : `Pedidos ZEVIX · ${NOMBRE_ZONA[zonaVista]}`;
   }
+  // ---------- Filtro por fechas (hora de Santo Domingo) ----------
+  const diaRD = (f) => new Date(f).toLocaleDateString("en-CA", { timeZone: "America/Santo_Domingo" });
+  const hoyRD = () => diaRD(Date.now());
+  let fechaDesde = "", fechaHasta = "", rapido = "todo";
+  function rango(clave) {
+    const hoy = hoyRD(), [y, m] = hoy.split("-").map(Number);
+    const menos = (n) => diaRD(Date.now() - n * 86400000);
+    const finMes = (yy, mm) => new Date(Date.UTC(yy, mm, 0)).toISOString().slice(0, 10);
+    const pm = m === 1 ? [y - 1, 12] : [y, m - 1];
+    return {
+      todo: ["", ""], hoy: [hoy, hoy], ayer: [menos(1), menos(1)], semana: [menos(6), hoy],
+      mes: [`${y}-${String(m).padStart(2, "0")}-01`, hoy],
+      pasado: [`${pm[0]}-${String(pm[1]).padStart(2, "0")}-01`, finMes(pm[0], pm[1])],
+      anio: [`${y}-01-01`, hoy],
+    }[clave] || ["", ""];
+  }
+  const enFechas = (p) => { const d = diaRD(p.fecha); return (!fechaDesde || d >= fechaDesde) && (!fechaHasta || d <= fechaHasta); };
+  function pintarFechas() {
+    let box = $("fechas");
+    if (!box) { box = document.createElement("div"); box.id = "fechas"; $("resumen").before(box); }
+    const B = { todo: "Todo", hoy: "Hoy", ayer: "Ayer", semana: "Últimos 7 días", mes: "Este mes", pasado: "Mes pasado", anio: "Este año" };
+    box.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:end;margin:0 0 14px">
+      ${Object.entries(B).map(([k, v]) => `<button type="button" class="adm-zona-btn${k === rapido ? " activo" : ""}" data-rapido="${k}">${v}</button>`).join("")}
+      <label style="display:grid;font-size:.75rem;color:var(--muted)">Desde<input type="date" id="f-desde" value="${fechaDesde}" style="padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--text)"></label>
+      <label style="display:grid;font-size:.75rem;color:var(--muted)">Hasta<input type="date" id="f-hasta" value="${fechaHasta}" style="padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--text)"></label>
+    </div>`;
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-rapido]");
+    if (!b) return;
+    rapido = b.dataset.rapido; [fechaDesde, fechaHasta] = rango(rapido); pintar();
+  });
+  document.addEventListener("change", (e) => {
+    if (e.target.id !== "f-desde" && e.target.id !== "f-hasta") return;
+    fechaDesde = $("f-desde").value; fechaHasta = $("f-hasta").value; rapido = fechaDesde || fechaHasta ? "" : "todo";
+    if (fechaDesde && fechaHasta && fechaDesde > fechaHasta) [fechaDesde, fechaHasta] = [fechaHasta, fechaDesde];
+    pintar();
+  });
   function pintar() {
-    const ps = visibles();
+    pintarFechas();
+    const ps = visibles().filter(enFechas);
     const ventas = ps.filter((p) => p.estado !== "cancelado").reduce((s, p) => s + p.total, 0);
     $("resumen").innerHTML = Object.entries(FILTROS).map(([k, f]) =>
       `<button type="button" class="adm-filtro${k === filtro ? " activo" : ""}" data-filtro="${k}" aria-pressed="${k === filtro}">
         <b>${ps.filter(f.ver).length}</b><span>${f.nombre}</span></button>`).join("") +
       `<div><b>${dinero(ventas)}</b><span>${!esAdmin() ? "Mis ventas" : zonaVista === "todas" ? "Ventas de la tienda" : `Ventas ${NOMBRE_ZONA[zonaVista]}`}</span></div>`;
     const lista = ps.filter(FILTROS[filtro].ver);
-    const titulo = filtro === "todos" ? "" :
-      `<p class="adm-mostrando">Mostrando: <strong>${FILTROS[filtro].nombre}</strong> (${lista.length}) · <button type="button" data-filtro="todos">Ver todos</button></p>`;
+    const periodo = fechaDesde || fechaHasta ? ` · del ${fechaDesde ? fechaDesde.split("-").reverse().join("/") : "inicio"} al ${fechaHasta ? fechaHasta.split("-").reverse().join("/") : "hoy"}` : "";
+    const titulo = filtro === "todos" ? (periodo ? `<p class="adm-mostrando">Mostrando: <strong>${lista.length} pedido${lista.length === 1 ? "" : "s"}</strong>${periodo} · <button type="button" data-rapido="todo">Ver todo</button></p>` : "") :
+      `<p class="adm-mostrando">Mostrando: <strong>${FILTROS[filtro].nombre}</strong> (${lista.length})${periodo} · <button type="button" data-filtro="todos">Ver todos</button></p>`;
     $("lista").innerHTML = titulo + (lista.length ? lista.map(tarjeta).join("") :
-      `<p class="adm-vacio">${pedidos.length ? "No hay pedidos en este grupo." : (esAdmin() ? "Todavía no hay pedidos pagados con tarjeta." : "Todavía no hay pedidos para tu zona.")}</p>`);
+      `<p class="adm-vacio">${pedidos.length ? (periodo ? "No hay pedidos en esas fechas." : "No hay pedidos en este grupo.") : (esAdmin() ? "Todavía no hay pedidos pagados con tarjeta." : "Todavía no hay pedidos para tu zona.")}</p>`);
   }
 
   async function cargar() {
@@ -376,9 +416,22 @@ ${enlace ? `<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrc
     try { const r = await llamar("GET", null, "?clientes=1"); clientes = r.clientes || []; correoActivo = r.correoActivo; pintarClientes(); }
     catch (e) { $("vista-clientes").innerHTML = `<p class="adm-vacio">${esc(e.message)}</p>`; }
   }
+  let cliDesde = "", cliHasta = "", cliRapido = "todo";
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-cli-rapido]");
+    if (!b) return;
+    cliRapido = b.dataset.cliRapido; [cliDesde, cliHasta] = rango(cliRapido); pintarClientes();
+  });
+  document.addEventListener("change", (e) => {
+    if (e.target.id !== "cli-desde" && e.target.id !== "cli-hasta") return;
+    cliDesde = $("cli-desde").value; cliHasta = $("cli-hasta").value; cliRapido = cliDesde || cliHasta ? "" : "todo";
+    if (cliDesde && cliHasta && cliDesde > cliHasta) [cliDesde, cliHasta] = [cliHasta, cliDesde];
+    pintarClientes();
+  });
   function pintarClientes() {
     const q = buscaCli.toLowerCase();
-    const lista = clientes.filter((c) => !q || [c.nombre, c.email, c.telefono].join(" ").toLowerCase().includes(q));
+    const lista = clientes.filter((c) => !q || [c.nombre, c.email, c.telefono].join(" ").toLowerCase().includes(q))
+      .filter((c) => { if (!cliDesde && !cliHasta) return true; if (!c.creado) return false; const d = diaRD(c.creado); return (!cliDesde || d >= cliDesde) && (!cliHasta || d <= cliHasta); });
     const wa = (c) => {
       const tel = String(c.telefono || "").replace(/\D/g, "");
       return tel ? `https://wa.me/${tel.length === 10 ? "1" + tel : tel}?text=${encodeURIComponent(`Hola ${c.nombre.split(" ")[0]}, te escribimos de ZEVIX.`)}` : "";
@@ -386,6 +439,12 @@ ${enlace ? `<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrc
     $("vista-clientes").innerHTML = `
       ${correoActivo ? `<p class="adm-nota">✅ Correos activos. <button class="button button-ghost" type="button" id="prueba-correo" style="width:auto;padding:8px 14px;font-size:.66rem">Enviarme correos de prueba</button></p>` : ""}
       ${correoActivo ? "" : `<div class="adm-aviso-correo">⚠️ Los correos automáticos aún <b>no están activados</b>. Mientras tanto usa <b>«Código por WhatsApp»</b>: te muestra un código y se lo dictas a la clienta.</div>`}
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:end;margin:0 0 12px">
+        ${Object.entries({ todo: "Todo", hoy: "Hoy", semana: "Últimos 7 días", mes: "Este mes", pasado: "Mes pasado", anio: "Este año" }).map(([k, v]) => `<button type="button" class="adm-zona-btn${k === cliRapido ? " activo" : ""}" data-cli-rapido="${k}">${v}</button>`).join("")}
+        <label style="display:grid;font-size:.75rem;color:var(--muted)">Desde<input type="date" id="cli-desde" value="${cliDesde}" style="padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--text)"></label>
+        <label style="display:grid;font-size:.75rem;color:var(--muted)">Hasta<input type="date" id="cli-hasta" value="${cliHasta}" style="padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--text)"></label>
+      </div>
+      ${cliDesde || cliHasta ? `<p class="adm-nota">Cuentas creadas en esas fechas: <b>${lista.length}</b>.</p>` : ""}
       <p class="adm-nota">Cuentas creadas en la tienda: <b>${clientes.length}</b>. Si una clienta olvidó su contraseña, ella misma puede tocar <b>«¿Olvidaste tu contraseña?»</b> en Mi cuenta.
         Si no le llega el correo, aquí puedes ayudarla.</p>
       <input class="adm-buscar" id="cli-buscar" type="search" placeholder="Buscar por nombre, correo o teléfono" value="${esc(buscaCli)}">
