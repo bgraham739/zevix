@@ -15,7 +15,7 @@ window.ZEVIX_CONFIG = {
   // Número de WhatsApp que recibe los pedidos, solo dígitos y con código de país.
   // Ejemplo República Dominicana: "18095551234". Si queda vacío, WhatsApp
   // se abre y el cliente elige a quién enviar el mensaje.
-  whatsapp: "18094073685", // provisional (809-407-3685, Rep. Dominicana)
+  whatsapp: "18098913685", // 809-891-3685, Rep. Dominicana
   instagram: "zevixpw", // sin @
   email: "grahamsportingapparel@gmail.com",
   moneda: "US$",
